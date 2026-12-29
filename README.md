@@ -1,20 +1,28 @@
-# CASH COUNT PRO – versioni i përditësuar
+# CASH COUNT PRO – Professional Edition
 
-## Nisja lokale
-1. Hap dosjen në Visual Studio Code.
-2. Instalo/nis Live Server.
-3. Hap `index.html` përmes `http://localhost` (jo `file://`).
-4. Në Android, publiko në HTTPS për instalim PWA dhe qasje në kamerë.
+Aplikacion personal PWA për evidencën e ndërrimit si kamarier.
 
 ## Funksionet
-- Numërim manual sipas prerjeve euro.
-- Fotografim nga kamera ose galeria; fotografia përpunohet lokalisht dhe nuk dërgohet në API.
-- Pranimi i ndërrimit: para në kuletë, pazar i pranuar dhe shënime.
-- Kuponë fiskalë të papaguar me tavolinë/numër, përshkrim, shumë dhe status pagese.
-- Dorëzimi: para të numëruara, para të dorëzuara, bakshish i mbajtur dhe diferencë.
-- Histori, raporte, backup/restore.
+- Numërim manual i bankënotave dhe monedhave euro.
+- Fotografim nga kamera ose galeria si referencë lokale.
+- Evidencë e pranimit të ndërrimit (para në kuletë dhe pazar i pranuar).
+- Regjistrim i kuponëve fiskalë të papaguar, me tavolinë/numër, artikuj, shumë dhe status pagese.
+- Evidencë e dorëzimit, bakshishit të mbajtur dhe diferencës.
+- Histori, raporte, eksport CSV, printim/PDF dhe backup JSON.
+- IndexedDB për ruajtjen lokale; nuk kërkon API me pagesë.
 
-## Kufizim i njohjes automatike
-Ky version nuk përdor Anthropic API dhe nuk ka pagesë API. Kamera kap foton, por njohja automatike e prerjeve nuk është aktivizuar: kërkon model Computer Vision të trajnuar dhe validuar posaçërisht me fotografi të bankënotave dhe monedhave euro. Deri atëherë, përdoruesi e përdor fotografinë si referencë dhe konfirmon sasitë manualisht. Nuk gjenerohen rezultate të rreme.
+## Nisja në Windows 11
+1. Ekstrakto ZIP-in.
+2. Hape dosjen në Visual Studio Code.
+3. Instalo/aktivizo Live Server.
+4. Kliko `Go Live`.
+5. Për instalim PWA në Android, hape adresën HTTPS të aplikacionit në Chrome dhe zgjidh Install app.
 
-Të dhënat ruhen lokalisht në IndexedDB. Bëj backup periodik nga Cilësimet.
+## Kufizimet e njohjes me kamerë
+Fotografia ruhet vetëm si referencë në këtë pajisje. Numërimi automatik i prerjeve nuk është aktiv sepse kërkon model Computer Vision të trajnuar dhe testuar posaçërisht me bankënota/monedha euro. Numërimi manual mbetet funksional pa internet.
+
+## Privatësia dhe backup
+Të dhënat ruhen lokalisht në IndexedDB. Eksporto kopjen rezervë JSON rregullisht dhe ruaje në vend të sigurt. Fshirja e të dhënave të shfletuesit mund t'i largojë regjistrimet nëse nuk ke backup.
+
+## Testim
+Para përdorimit real, bëj një ndërrim provë: regjistro pranimin, shto një kupon të papaguar, shënoje të paguar, bëj numërim, regjistro dorëzimin dhe kontrollo diferencën.

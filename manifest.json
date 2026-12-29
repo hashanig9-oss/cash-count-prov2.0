@@ -1,6 +1,6 @@
 {
-  "name": "CASH COUNT PRO – Waiter Shift",
-  "short_name": "Cash Count",
+  "name": "CASH COUNT PRO – Menaxhimi i Ndërrimit",
+  "short_name": "CASH COUNT PRO",
   "lang": "sq",
   "start_url": "./index.html",
   "display": "standalone",
@@ -18,5 +18,5 @@
       "type": "image/png"
     }
   ],
-  "description": "Numërim parash dhe evidencë e ndërrimit të kamarierit."
+  "description": "Aplikacion personal për numërimin e euros, evidencën e kuletës, kuponët e papaguar dhe dorëzimin e ndërrimit."
 }

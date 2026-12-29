@@ -1,33 +1,88 @@
 <!doctype html><html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CASH COUNT PRO</title><meta name="theme-color" content="#0b1730"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
-<style>
-:root{color-scheme:dark;--bg:#0b1730;--card:#14264a;--line:#27406d;--ink:#eef3fb;--dim:#9fb0cf;--g:#46d39a}
-*{box-sizing:border-box}body{margin:0 auto;max-width:560px;padding:16px 16px 100px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;font-variant-numeric:tabular-nums}
-h1{font-size:1.15rem;margin:0}h2{font-size:1.05rem;margin:22px 0 10px}small,header p{color:var(--dim)}header p{margin:2px 0 16px}
-.hero{background:linear-gradient(135deg,#123f43,var(--card));border:1px solid var(--g);border-radius:20px;padding:20px}.hero output{display:block;font-size:3rem;font-weight:800;color:var(--g)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.card,article{background:var(--card);border-radius:14px;padding:12px}.card b{display:block;font-size:1.25rem}article{margin:10px 0}
-button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:8px 12px}
-.wide,label input,label select{width:100%}.primary{background:var(--g);border-color:var(--g);color:var(--bg);font-weight:700}button:disabled{opacity:.4}.wide{margin:6px 0}label{display:block;margin:10px 0}
-.row{display:grid;grid-template-columns:76px 48px 1fr 48px 84px;gap:6px;align-items:center;margin:8px 0}.row input{width:100%;text-align:center}.row output{text-align:right;color:var(--g)}
-.row b{border-radius:8px;padding:10px 0;text-align:center;background:#1d5b52}.row b.coin{border-radius:30px;background:#6b5420}
-.sticky{position:sticky;top:0;background:var(--bg);padding:8px 0;font-size:1.6rem;font-weight:800;color:var(--g);z-index:2}
-.bar{height:8px;background:var(--g);border-radius:4px;margin:4px 0 10px}#err{color:#ff9d9d}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:8px;background:#101f3e}nav button{flex:1;padding:4px;font-size:.8rem;background:none;border:0}nav .on{background:var(--line);color:var(--g)}
-[hidden]{display:none!important}@media print{nav,button,select,label{display:none!important}:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--dim:#333;--g:#0a6b48}.hero{background:none}}
 
-.badge{display:inline-block;padding:4px 9px;border-radius:999px;background:#1d5b52;color:#bff5df;font-size:.78rem}
-.muted{color:var(--dim)}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.field{margin:8px 0}.field input,.field textarea,.field select{width:100%}
-textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:72px;width:100%}
-.receipt{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:#102142}
-.receipt header{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.notice{border:1px solid #806b31;background:#332b16;color:#ffe6a3;border-radius:12px;padding:12px;margin:10px 0}
-</style></head><body>
-<header><h1>CASH COUNT PRO</h1><p>Numërimi inteligjent i parave</p></header>
+<style>
+:root{
+ color-scheme:dark;--bg:#071326;--surface:#0e203c;--card:#12294a;--card2:#172f53;
+ --line:#29466d;--ink:#f3f7ff;--dim:#9eb1ce;--green:#52e0a5;--green2:#1c9b72;
+ --amber:#f3c96b;--red:#ff8585;--blue:#7db9ff;--radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0 auto;max-width:680px;min-height:100vh;padding:0 16px calc(112px + env(safe-area-inset-bottom));background:
+ radial-gradient(ellipse at 10% -10%,rgba(41,104,145,.22),transparent 38%),var(--bg);
+ color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header{position:relative;padding:23px 2px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:1.08rem;letter-spacing:.11em;font-weight:850;margin:0}
+header p{margin:3px 0 0;color:var(--dim);font-size:.82rem}
+header:after{content:"";width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#1e896d,#123c56);border:1px solid #4bd6a3;box-shadow:0 8px 24px #0005}
+h2{font-size:1.08rem;letter-spacing:-.02em;margin:24px 0 11px}
+h3{font-size:.94rem;margin:0 0 7px}
+small,.muted{color:var(--dim)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(130deg,#123d49 0%,#123052 58%,#142849 100%);border:1px solid rgba(82,224,165,.38);border-radius:26px;padding:21px;box-shadow:0 16px 40px #0002}
+.hero:after{content:"€";position:absolute;right:20px;top:7px;font-size:6rem;line-height:1;color:#fff;opacity:.055;font-weight:900}
+.hero output{display:block;font-size:clamp(2.25rem,10vw,3.35rem);line-height:1.15;font-weight:850;letter-spacing:-.055em;color:var(--green);margin:9px 0 4px}
+.hero small{display:block}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.card,article{background:linear-gradient(145deg,var(--card),#10213d);border:1px solid rgba(114,151,195,.13);border-radius:18px;padding:15px;box-shadow:0 8px 22px #00000012}
+.card small{display:block;font-size:.75rem;letter-spacing:.015em}
+.card b{display:block;font-size:1.12rem;margin-top:4px;letter-spacing:-.025em}
+article{margin:11px 0}
+button,input,select,textarea{font:inherit;color:var(--ink);background:#0c1d37;border:1px solid var(--line);border-radius:13px;min-height:47px;padding:10px 13px;outline:none;transition:border-color .18s,transform .18s,background .18s}
+input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #52e0a51a}
+button{cursor:pointer;font-weight:650}
+button:active{transform:scale(.985)}
+button:disabled{opacity:.42;cursor:not-allowed}
+.wide,label input,label select,label textarea{width:100%}
+.wide{margin:6px 0}
+.primary{background:linear-gradient(135deg,#5be5ad,#36bd8a);border-color:#5be5ad;color:#06251d;font-weight:800;box-shadow:0 7px 20px #2cc48a22}
+.secondary{background:#183557;border-color:#31577f}
+.danger{color:#ffc1c1;border-color:#713e50;background:#321c30}
+label{display:block;margin:12px 0;color:#d7e2f3;font-size:.88rem;font-weight:600}
+label input,label select,label textarea{display:block;margin-top:6px}
+textarea{font:inherit;min-height:82px;resize:vertical}
+input[type=file]{padding:9px}
+input[type=checkbox]{width:19px;min-height:19px;vertical-align:middle;accent-color:var(--green)}
+.row{display:grid;grid-template-columns:70px 42px minmax(40px,1fr) 42px minmax(75px,auto);gap:6px;align-items:center;margin:8px 0;padding:7px;background:#0d1e38;border:1px solid #1d3555;border-radius:14px}
+.row input{width:100%;min-width:0;text-align:center;padding:6px}
+.row output{text-align:right;color:var(--green);font-weight:700;font-size:.85rem}
+.row b{border-radius:9px;padding:9px 0;text-align:center;background:#155744;color:#d7ffef;font-size:.86rem}
+.row b.coin{border-radius:30px;background:#5a481d;color:#ffedb7}
+.sticky{position:sticky;top:0;background:rgba(7,19,38,.94);backdrop-filter:blur(14px);padding:11px 13px;font-size:1.45rem;font-weight:850;color:var(--green);z-index:2;border:1px solid #23476a;border-radius:15px}
+.bar{height:7px;background:linear-gradient(90deg,var(--green2),var(--green));border-radius:9px;margin:6px 0 13px;max-width:100%}
+#err{color:var(--red);font-weight:650}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:4px;padding:8px max(7px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left));background:rgba(7,19,38,.96);backdrop-filter:blur(18px);border-top:1px solid #213957;z-index:10}
+nav button{flex:1;max-width:110px;padding:8px 2px;min-height:49px;font-size:.69rem;line-height:1.2;background:transparent;border:1px solid transparent;color:#a9bbd5;font-weight:650}
+nav button:before{display:block;font-size:1.1rem;margin-bottom:3px}
+nav button[data-go=home]:before{content:"⌂"}nav button[data-go=count]:before{content:"€"}nav button[data-go=history]:before{content:"◷"}nav button[data-go=handover]:before{content:"⇄"}nav button[data-go=reports]:before{content:"▥"}nav button[data-go=settings]:before{content:"⚙"}
+nav .on{background:#153858;border-color:#28567a;color:var(--green);border-radius:13px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#154b40;color:#bff8df;font-size:.73rem;font-weight:750;white-space:nowrap}
+.notice{border:1px solid #806b31;background:#332b16;color:#ffe6a3;border-radius:15px;padding:13px;margin:10px 0}
+.receipt{border:1px solid #29466d;border-radius:15px;padding:13px;margin:9px 0;background:#0d203d}
+.receipt header{padding:0 0 7px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.receipt header:after{display:none}
+.receipt p{margin:7px 0 10px;color:var(--dim);font-size:.86rem}
+.receipt button{min-height:39px;font-size:.8rem;margin-right:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field{margin:8px 0}.muted{font-size:.86rem;line-height:1.5}
+section{animation:fadein .18s ease}
+@keyframes fadein{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
+#handoverStatus{line-height:1.55}
+#receipts:empty{display:none}
+#prev{max-height:300px;object-fit:contain;background:#06101f;border:1px solid var(--line)}
+#ai{font-size:.84rem;color:var(--amber)}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media(min-width:600px){body{padding-left:22px;padding-right:22px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:390px){body{padding-left:11px;padding-right:11px}.row{grid-template-columns:58px 36px minmax(35px,1fr) 36px 68px;gap:4px}.row output{font-size:.75rem}.row b{font-size:.78rem}nav button{font-size:.62rem}}
+@media print{body{background:#fff;color:#111;padding:0}.hero,article,.card{background:#fff;color:#111;box-shadow:none;border:1px solid #ddd}nav,button,select,label{display:none!important}:root{color-scheme:light}small,.muted{color:#444}.hero output{color:#08734d}}
+</style>
+</head><body>
+<header><div><h1>CASH COUNT PRO</h1><p>Menaxhimi personal i ndërrimit</p></div><span class="badge">● Lokal · Privat</span></header>
 <main>
-<section id="home"><div class="hero">Totali sot<output id="today"></output><small id="todaySub"></small></div><div class="grid" id="stats"></div>
-<h2>Ndërrimi</h2><article><p id="shiftInfo"></p><label id="startBox">Paratë fillestare (€)<input id="start" inputmode="decimal" placeholder="0,00"></label><button id="shiftBtn" class="wide"></button></article>
-<button class="wide primary" data-go="count">Numëro paratë</button></section>
+<section id="home"><div class="hero"><small>PERFORMANCA E SOTME</small>Totali sot<output id="today"></output><small id="todaySub"></small></div><div class="grid" id="stats"></div>
+<h2>Ndërrimi aktual</h2><article><p id="shiftInfo"></p><label id="startBox">Paratë fillestare (€)<input id="start" inputmode="decimal" placeholder="0,00"></label><button id="shiftBtn" class="wide"></button></article>
+<div class="grid"><button class="wide primary" data-go="count">＋ Numëro paratë</button><button class="wide secondary" data-go="handover">⇄ Pranim / Dorëzim</button></div></section>
 <section id="count" hidden><div class="sticky" id="live"></div><article><b>Numëro me foto</b><p><small>Vendosi paratë pa mbivendosje, me dritë të mirë. Fotografia ruhet vetëm si referencë në këtë telefon. Numërimi bëhet me kontroll manual; nuk kërkohet API dhe nuk dërgohet fotoja në internet.</small></p>
 <label>Fotografo<input type="file" id="cam" accept="image/*" capture="environment"></label><label>Ose zgjidh nga galeria<input type="file" id="gal" accept="image/*"></label>
 <img id="prev" alt="Fotoja" hidden style="width:100%;border-radius:12px"><label><input type="checkbox" id="add" style="width:auto;min-height:0"> Shto mbi sasitë ekzistuese (grumbull tjetër)</label>
@@ -57,6 +112,7 @@ textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid v
 <label>Shuma e dorëzuar (€)<input id="deliveredCash" inputmode="decimal" placeholder="0,00"></label>
 <label>Bakshishi që mban (€)<input id="keptTips" inputmode="decimal" placeholder="0,00"></label>
 <label>Shënime gjatë dorëzimit<textarea id="closingNote" placeholder="Shënime për ndërrimin..."></textarea></label>
+<div class="notice" id="closingPreview">Plotëso shumat për të parë barazimin.</div>
 <button id="saveClosing" class="wide primary">Ruaj dorëzimin dhe mbyll ndërrimin</button></article>
 </section>
 <section id="settings" hidden><h2>Cilësimet</h2><article><b>Numërimi me kamerë</b><p class="muted">Kamera punon pa API dhe pa pagesë. Për momentin fotografia shërben si referencë vizuale dhe sasitë konfirmohen manualisht. Njohja automatike e prerjeve kërkon model Computer Vision të trajnuar posaçërisht për euro; nuk do të shfaqen rezultate të sajuara.</p><span class="badge">Pa API · Pa abonim</span></article><button id="backup" class="wide">Shkarko kopjen rezervë</button><label>Rikthe nga kopja<input type="file" id="restore" accept=".json"></label></section>
@@ -125,8 +181,20 @@ async function pick(e){const f=e.target.files[0];e.target.value='';if(!f)return;
 $('#cam').onchange=$('#gal').onchange=pick;
 $('#scan').onclick=()=>{if(!photo)return;say('Fotografia është vetëm referencë vizuale. Numërimi automatik nuk është aktiv sepse nuk ka model lokal të trajnuar për prerjet euro. Plotëso sasitë manualisht më poshtë.');document.querySelector('#rows').scrollIntoView({behavior:'smooth'});};
 
+
+function updateClosingPreview(){
+ const el=$('#closingPreview'); if(!el)return;
+ const c=euro($('#closingCash').value),d=euro($('#deliveredCash').value),t=euro($('#keptTips').value);
+ if(c===null||d===null||t===null){el.textContent='Plotëso paratë e numëruara, shumën e dorëzuar dhe bakshishin për të parë barazimin.';return}
+ const remaining=c-d-t;
+ el.textContent=`Barazimi: ${fmt(c)} të numëruara − ${fmt(d)} të dorëzuara − ${fmt(t)} bakshish = ${fmt(remaining)} diferencë.`;
+ el.style.borderColor=remaining===0?'#2b8c69':remaining>0?'#806b31':'#9a4658';
+}
+['#closingCash','#deliveredCash','#keptTips'].forEach(q=>$(q).addEventListener('input',updateClosingPreview));
+
 function activeReceipts(){const s=openShift();return data.filter(x=>x.type==='receipt'&&s&&x.shift===s.id).sort((a,b)=>b.time-a.time)}
 function renderHandover(){
+ updateClosingPreview();
  const s=openShift(),box=$('#handoverStatus');
  if(!s){box.textContent='Nuk ka ndërrim aktiv. Fillo ndërrimin nga Ballina për të regjistruar pranimin.';$('#saveIntake').disabled=true;$('#addReceipt').disabled=true;$('#saveClosing').disabled=true;$('#receipts').textContent='';return}
  $('#saveIntake').disabled=false;$('#addReceipt').disabled=false;$('#saveClosing').disabled=false;
@@ -169,6 +237,7 @@ $('#saveClosing').onclick=async()=>{
  if(delivered+tips>counted)return alert('Shuma e dorëzuar dhe bakshishi i mbajtur nuk mund të kalojnë paratë e numëruara.');
  const receipts=activeReceipts(),unpaid=receipts.filter(x=>x.status!=='paid'),unpaidTotal=unpaid.reduce((a,x)=>a+x.amount,0);
  const diff=counted-delivered-tips;
+ if(unpaid.length&&!confirm(`VËREJTJE: ${unpaid.length} kuponë mbeten të papaguar (${fmt(unpaidTotal)}). A dëshiron të vazhdosh?`))return;
  if(!confirm(`Mbyll ndërrimin?\\nNumëruar: ${fmt(counted)}\\nDorëzuar: ${fmt(delivered)}\\nBakshish i mbajtur: ${fmt(tips)}\\nDiferencë: ${fmt(diff)}\\nKuponë ende papaguar: ${unpaid.length} (${fmt(unpaidTotal)})`))return;
  await db('readwrite',o=>o.put({...s,end:Date.now(),closingCash:counted,deliveredCash:delivered,keptTips:tips,closingNote:$('#closingNote').value,closingDifference:diff,unpaidAtClose:unpaid.length,unpaidAmountAtClose:unpaidTotal}));
  await load();go('home');alert('Dorëzimi u ruajt dhe ndërrimi u mbyll.')
