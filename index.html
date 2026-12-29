@@ -20,14 +20,18 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:8px;back
 <section id="home"><div class="hero">Totali sot<output id="today"></output><small id="todaySub"></small></div><div class="grid" id="stats"></div>
 <h2>Ndërrimi</h2><article><p id="shiftInfo"></p><label id="startBox">Paratë fillestare (€)<input id="start" inputmode="decimal" placeholder="0,00"></label><button id="shiftBtn" class="wide"></button></article>
 <button class="wide primary" data-go="count">Numëro paratë</button></section>
-<section id="count" hidden><div class="sticky" id="live"></div><div id="rows"></div>
+<section id="count" hidden><div class="sticky" id="live"></div><article><b>Numëro me foto</b><p><small>Vendosi paratë pa mbivendosje, me dritë të mirë. Fotoja dërgohet te Anthropic vetëm kur shtyp “Analizo”.</small></p>
+<label>Fotografo<input type="file" id="cam" accept="image/*" capture="environment"></label><label>Ose zgjidh nga galeria<input type="file" id="gal" accept="image/*"></label>
+<img id="prev" alt="Fotoja" hidden style="width:100%;border-radius:12px"><label><input type="checkbox" id="add" style="width:auto;min-height:0"> Shto mbi sasitë ekzistuese (grumbull tjetër)</label>
+<button id="scan" class="wide primary" disabled>Analizo foton</button><p id="ai" role="status"></p></article>
+<h2>Kontrollo ose numëro me dorë</h2><div id="rows"></div>
 <label>Bakshishi i përfshirë (€)<input id="tip" inputmode="decimal" placeholder="0,00"></label><label>Shënim<input id="note"></label><div class="grid" id="sum"></div><p id="err" role="alert"></p>
 <button id="save" class="wide primary">Konfirmo dhe ruaj</button><button id="reset" class="wide">Zbraz</button></section>
 <section id="history" hidden><h2>Historia</h2><label>Kërko sipas datës<input type="date" id="filter"></label><div id="list"></div></section>
 <section id="reports" hidden><h2>Raportet</h2><label>Periudha<select id="period"><option value="day">Sot</option><option value="week">Kjo javë</option><option value="month" selected>Ky muaj</option><option value="custom">Zgjidh datat</option></select></label>
 <div id="range" class="grid" hidden><input type="date" id="from" aria-label="Nga"><input type="date" id="to" aria-label="Deri"></div><div class="grid" id="rstats"></div><h2>Sipas denominimit</h2><div id="denoms"></div>
 <button id="csv" class="wide">Eksporto CSV (Excel)</button><button id="pdf" class="wide">Printo / ruaj PDF</button></section>
-<section id="settings" hidden><h2>Cilësimet</h2><p><small>Njohja nga fotografia me AI ende nuk është shtuar.</small></p><button id="backup" class="wide">Shkarko kopjen rezervë</button><label>Rikthe nga kopja<input type="file" id="restore" accept=".json"></label></section>
+<section id="settings" hidden><h2>Cilësimet</h2><article><b>Njohja me AI</b><p><small>Kërkon çelësin tënd API nga console.anthropic.com (shërbim me pagesë). Ruhet vetëm në këtë telefon. Mos ia jep askujt.</small></p><label>Çelësi API<input type="password" id="key" autocomplete="off"></label><button id="keySave" class="wide">Ruaj çelësin</button><button id="keyDel" class="wide">Fshi çelësin</button></article><button id="backup" class="wide">Shkarko kopjen rezervë</button><label>Rikthe nga kopja<input type="file" id="restore" accept=".json"></label></section>
 </main>
 <nav><button data-go="home" class="on">Ballina</button><button data-go="count">Numëro</button><button data-go="history">Historia</button><button data-go="reports">Raportet</button><button data-go="settings">Cilësimet</button></nav>
 <script>
@@ -47,7 +51,7 @@ function calc(){const tip=euro($('#tip').value),t=totals([{qty,tip:tip||0}]);V.f
  const bad=tip===null?'Bakshishi duhet të jetë numër, p.sh. 27,00.':t.net<0?'Bakshishi nuk mund ta kalojë totalin.':V.some(v=>!Number.isInteger(qty[v]||0)||qty[v]<0)?'Sasitë duhet të jenë numra të plotë, jo negativë.':'';
  $('#err').textContent=bad;$('#save').disabled=!!bad||!t.total;return t}
 function set(v,n){qty[v]=n;$('#i'+v).value=n;calc()}
-function clearForm(){editing=null;$('#tip').value=$('#note').value='';$('#save').textContent='Konfirmo dhe ruaj';V.forEach(v=>set(v,0))}
+function clearForm(){editing=null;const pv=document.querySelector('#prev');pv.hidden=true;document.querySelector('#ai').textContent='';document.querySelector('#add').checked=false;document.querySelector('#scan').disabled=true;$('#tip').value=$('#note').value='';$('#save').textContent='Konfirmo dhe ruaj';V.forEach(v=>set(v,0))}
 V.forEach(v=>{const d=document.createElement('div');d.className='row';d.innerHTML=`<b class="${v<500?'coin':''}">${v<100?v+'c':v/100+' €'}</b><button aria-label="Minus">−</button><input id="i${v}" type="number" min="0" inputmode="numeric" aria-label="Sasia ${fmt(v)}"><button aria-label="Plus">+</button><output id="o${v}"></output>`;
  const[m,p]=d.querySelectorAll('button'),i=d.querySelector('input');m.onclick=()=>set(v,Math.max(0,(qty[v]||0)-1));p.onclick=()=>set(v,(qty[v]||0)+1);i.oninput=()=>{qty[v]=+i.value;calc()};i.onfocus=()=>i.select();$('#rows').append(d)});
 function inPeriod(x){const p=$('#period').value,d=day(x.time),now=new Date();
@@ -85,6 +89,27 @@ $('#backup').onclick=()=>download(`cash-count-${day(Date.now())}.json`,JSON.stri
 $('#restore').onchange=async e=>{try{const l=JSON.parse(await e.target.files[0].text()),n=x=>Number.isInteger(x)&&x>=0;
  if(!l.every(x=>typeof x.id==='string'&&n(x.time)&&(x.type==='shift'?n(x.start):x.qty&&V.every(v=>n(x.qty[v]||0))&&n(x.tip))))throw 0;
  await db('readwrite',o=>{l.forEach(x=>o.put(x))});await load();alert('Të dhënat u rikthyen.')}catch{alert('Skedari nuk është kopje e vlefshme.')}e.target.value=''};
+let photo=null;
+const getKey=()=>{try{return localStorage.getItem('ccp-key')||''}catch{return''}};
+const say=t=>$('#ai').textContent=t;
+async function pick(e){const f=e.target.files[0];e.target.value='';if(!f)return;photo=null;$('#scan').disabled=true;
+ try{const b=await createImageBitmap(f),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+ photo=c.toDataURL('image/jpeg',.85);$('#prev').src=photo;$('#prev').hidden=false;$('#scan').disabled=false;
+ say(Math.max(b.width,b.height)<1000?'Kujdes: fotoja ka rezolucion të ulët.':'')}catch{say('Formati i fotos nuk mbështetet.')}}
+$('#cam').onchange=$('#gal').onchange=pick;
+$('#scan').onclick=async()=>{if(!getKey())return say('Shto çelësin API te Cilësimet, ose numëro me dorë.');if(!navigator.onLine)return say('Pa internet. Numëro me dorë.');
+ $('#scan').disabled=true;say('Po analizoj...');
+ try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+  body:JSON.stringify({model:'claude-sonnet-5-6',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:photo.split(',')[1]}},{type:'text',text:'Count the euro banknotes and coins visible in this photo. Count each physical object once. Ignore 1 and 2 cent coins. Do not guess hidden or unidentifiable objects. Reply with JSON only: {"counts":{"<value in cents>":<quantity>},"confidence":"high|medium|low","note":"short warning in Albanian about anything unclear, else empty"}. Allowed keys: '+V.join(',')}]}]})});
+  if(!r.ok)throw Error(r.status===401?'Çelësi API nuk është i vlefshëm.':'Shërbimi ktheu gabimin '+r.status+'.');
+  const text=(await r.json()).content.filter(x=>x.type==='text').map(x=>x.text).join(''),j=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
+  const found=V.map(v=>{const n=j.counts[v]??0;if(!Number.isInteger(n)||n<0)throw Error('Përgjigje e pavlefshme.');return[v,n]});
+  if(!found.some(x=>x[1]))throw Error('Nuk u dallua asnjë euro. Provo një foto tjetër.');
+  const add=$('#add').checked;found.forEach(([v,n])=>set(v,n+(add?qty[v]||0:0)));
+  say(`Siguria: ${{high:'e lartë',medium:'mesatare',low:'e ulët'}[j.confidence]||'e panjohur'}. ${j.note||''} Kontrollo çdo sasi para ruajtjes.`);photo=null}
+ catch(e){say((e instanceof TypeError||e instanceof SyntaxError?'Analiza dështoi.':e.message)+' Mund të numërosh me dorë.');$('#scan').disabled=false}};
+$('#keySave').onclick=()=>{const k=$('#key').value.trim();if(!k)return;try{localStorage.setItem('ccp-key',k);$('#key').value='';alert('Çelësi u ruajt.')}catch{alert('Çelësi nuk u ruajt.')}};
+$('#keyDel').onclick=()=>{try{localStorage.removeItem('ccp-key')}catch{}alert('Çelësi u fshi.')};
 clearForm();load().catch(()=>alert('Baza e të dhënave nuk u hap.'));
 if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
 </script></body></html>
