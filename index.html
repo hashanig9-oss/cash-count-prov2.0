@@ -1,0 +1,90 @@
+<!doctype html><html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CASH COUNT PRO</title><meta name="theme-color" content="#0b1730"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0b1730;--card:#14264a;--line:#27406d;--ink:#eef3fb;--dim:#9fb0cf;--g:#46d39a}
+*{box-sizing:border-box}body{margin:0 auto;max-width:560px;padding:16px 16px 100px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:1.15rem;margin:0}h2{font-size:1.05rem;margin:22px 0 10px}small,header p{color:var(--dim)}header p{margin:2px 0 16px}
+.hero{background:linear-gradient(135deg,#123f43,var(--card));border:1px solid var(--g);border-radius:20px;padding:20px}.hero output{display:block;font-size:3rem;font-weight:800;color:var(--g)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.card,article{background:var(--card);border-radius:14px;padding:12px}.card b{display:block;font-size:1.25rem}article{margin:10px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:8px 12px}
+.wide,label input,label select{width:100%}.primary{background:var(--g);border-color:var(--g);color:var(--bg);font-weight:700}button:disabled{opacity:.4}.wide{margin:6px 0}label{display:block;margin:10px 0}
+.row{display:grid;grid-template-columns:76px 48px 1fr 48px 84px;gap:6px;align-items:center;margin:8px 0}.row input{width:100%;text-align:center}.row output{text-align:right;color:var(--g)}
+.row b{border-radius:8px;padding:10px 0;text-align:center;background:#1d5b52}.row b.coin{border-radius:30px;background:#6b5420}
+.sticky{position:sticky;top:0;background:var(--bg);padding:8px 0;font-size:1.6rem;font-weight:800;color:var(--g);z-index:2}
+.bar{height:8px;background:var(--g);border-radius:4px;margin:4px 0 10px}#err{color:#ff9d9d}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:8px;background:#101f3e}nav button{flex:1;padding:4px;font-size:.8rem;background:none;border:0}nav .on{background:var(--line);color:var(--g)}
+[hidden]{display:none!important}@media print{nav,button,select,label{display:none!important}:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--dim:#333;--g:#0a6b48}.hero{background:none}}
+</style></head><body>
+<header><h1>CASH COUNT PRO</h1><p>Numërimi inteligjent i parave</p></header>
+<main>
+<section id="home"><div class="hero">Totali sot<output id="today"></output><small id="todaySub"></small></div><div class="grid" id="stats"></div>
+<h2>Ndërrimi</h2><article><p id="shiftInfo"></p><label id="startBox">Paratë fillestare (€)<input id="start" inputmode="decimal" placeholder="0,00"></label><button id="shiftBtn" class="wide"></button></article>
+<button class="wide primary" data-go="count">Numëro paratë</button></section>
+<section id="count" hidden><div class="sticky" id="live"></div><div id="rows"></div>
+<label>Bakshishi i përfshirë (€)<input id="tip" inputmode="decimal" placeholder="0,00"></label><label>Shënim<input id="note"></label><div class="grid" id="sum"></div><p id="err" role="alert"></p>
+<button id="save" class="wide primary">Konfirmo dhe ruaj</button><button id="reset" class="wide">Zbraz</button></section>
+<section id="history" hidden><h2>Historia</h2><label>Kërko sipas datës<input type="date" id="filter"></label><div id="list"></div></section>
+<section id="reports" hidden><h2>Raportet</h2><label>Periudha<select id="period"><option value="day">Sot</option><option value="week">Kjo javë</option><option value="month" selected>Ky muaj</option><option value="custom">Zgjidh datat</option></select></label>
+<div id="range" class="grid" hidden><input type="date" id="from" aria-label="Nga"><input type="date" id="to" aria-label="Deri"></div><div class="grid" id="rstats"></div><h2>Sipas denominimit</h2><div id="denoms"></div>
+<button id="csv" class="wide">Eksporto CSV (Excel)</button><button id="pdf" class="wide">Printo / ruaj PDF</button></section>
+<section id="settings" hidden><h2>Cilësimet</h2><p><small>Njohja nga fotografia me AI ende nuk është shtuar.</small></p><button id="backup" class="wide">Shkarko kopjen rezervë</button><label>Rikthe nga kopja<input type="file" id="restore" accept=".json"></label></section>
+</main>
+<nav><button data-go="home" class="on">Ballina</button><button data-go="count">Numëro</button><button data-go="history">Historia</button><button data-go="reports">Raportet</button><button data-go="settings">Cilësimet</button></nav>
+<script>
+const V=[500,1000,2000,5000,10000,20000,5,10,20,50,100,200],$=s=>document.querySelector(s);
+let data=[],qty={},editing=null;
+const fmt=c=>(c/100).toFixed(2).replace('.',',')+' €';
+const euro=s=>{s=s.trim().replace(',','.');return !s?0:/^\d+(\.\d{1,2})?$/.test(s)?Math.round(s*100):null};
+const day=t=>new Date(t).toLocaleDateString('en-CA'),dmy=t=>day(t).split('-').reverse().join('.'),hm=t=>new Date(t).toTimeString().slice(0,5);
+function totals(list){const q={};let tip=0;list.forEach(x=>{V.forEach(v=>q[v]=(q[v]||0)+(x.qty[v]||0));tip+=x.tip});
+ const sum=f=>V.filter(f).reduce((a,v)=>a+v*(q[v]||0),0),notes=sum(v=>v>=500),coins=sum(v=>v<500);return{q,tip,notes,coins,total:notes+coins,net:notes+coins-tip}}
+const cards=(el,a)=>el.innerHTML=a.map(([k,v])=>`<div class="card"><small>${k}</small><b>${v}</b></div>`).join('');
+const money=t=>[['Bankënotat',fmt(t.notes)],['Monedhat',fmt(t.coins)],['Bakshishi',fmt(t.tip)],['Pa bakshish',fmt(t.net)]];
+const db=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('cash-count-pro',1);o.onupgradeneeded=()=>o.result.createObjectStore('sessions',{keyPath:'id'});o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const t=o.result.transaction('sessions',mode),r=fn(t.objectStore('sessions'));t.oncomplete=()=>{o.result.close();ok(r&&r.result)};t.onabort=()=>no(t.error)}});
+const sessions=()=>data.filter(x=>x.type!=='shift'),openShift=()=>data.find(x=>x.type==='shift'&&!x.end);
+function calc(){const tip=euro($('#tip').value),t=totals([{qty,tip:tip||0}]);V.forEach(v=>$('#o'+v).value=fmt(v*(qty[v]||0)));$('#live').textContent=fmt(t.total);cards($('#sum'),money(t));
+ const bad=tip===null?'Bakshishi duhet të jetë numër, p.sh. 27,00.':t.net<0?'Bakshishi nuk mund ta kalojë totalin.':V.some(v=>!Number.isInteger(qty[v]||0)||qty[v]<0)?'Sasitë duhet të jenë numra të plotë, jo negativë.':'';
+ $('#err').textContent=bad;$('#save').disabled=!!bad||!t.total;return t}
+function set(v,n){qty[v]=n;$('#i'+v).value=n;calc()}
+function clearForm(){editing=null;$('#tip').value=$('#note').value='';$('#save').textContent='Konfirmo dhe ruaj';V.forEach(v=>set(v,0))}
+V.forEach(v=>{const d=document.createElement('div');d.className='row';d.innerHTML=`<b class="${v<500?'coin':''}">${v<100?v+'c':v/100+' €'}</b><button aria-label="Minus">−</button><input id="i${v}" type="number" min="0" inputmode="numeric" aria-label="Sasia ${fmt(v)}"><button aria-label="Plus">+</button><output id="o${v}"></output>`;
+ const[m,p]=d.querySelectorAll('button'),i=d.querySelector('input');m.onclick=()=>set(v,Math.max(0,(qty[v]||0)-1));p.onclick=()=>set(v,(qty[v]||0)+1);i.oninput=()=>{qty[v]=+i.value;calc()};i.onfocus=()=>i.select();$('#rows').append(d)});
+function inPeriod(x){const p=$('#period').value,d=day(x.time),now=new Date();
+ if(p==='day')return d===day(now);if(p==='month')return d.slice(0,7)===day(now).slice(0,7);
+ if(p==='week'){const m=new Date();m.setDate(m.getDate()-(m.getDay()+6)%7);return d>=day(m)&&d<=day(now)}
+ return(!$('#from').value||d>=$('#from').value)&&(!$('#to').value||d<=$('#to').value)}
+function render(){const all=sessions().sort((a,b)=>b.time-a.time),today=all.filter(x=>day(x.time)===day(Date.now())),t=totals(today);
+ $('#today').value=fmt(t.total);$('#todaySub').textContent=`${today.length} numërime, ${dmy(Date.now())}`;cards($('#stats'),money(t));
+ const s=openShift();$('#startBox').hidden=!!s;$('#shiftBtn').textContent=s?'Përfundo ndërrimin':'Fillo ndërrimin';
+ if(s){const st=totals(all.filter(x=>x.shift===s.id));$('#shiftInfo').textContent=`Filloi ${dmy(s.time)} ${hm(s.time)}. Fillestare ${fmt(s.start)}, e numëruar ${fmt(st.total)}, bakshish ${fmt(st.tip)}.`}
+ else{const l=data.filter(x=>x.type==='shift'&&x.end).sort((a,b)=>b.end-a.end)[0];$('#shiftInfo').textContent=l?`I fundit: ${dmy(l.time)} ${hm(l.time)} deri ${hm(l.end)}, ${fmt(totals(all.filter(x=>x.shift===l.id)).total)}.`:'Asnjë ndërrim aktiv.'}
+ const f=$('#filter').value;$('#list').replaceChildren(...all.filter(x=>!f||day(x.time)===f).map(x=>{const r=totals([x]),a=document.createElement('article');
+  a.innerHTML=`<b>${fmt(r.total)}</b> <small>${dmy(x.time)} ${hm(x.time)}</small><p></p><p></p><button>Ndrysho</button> <button>Fshi</button>`;
+  const[p,n]=a.querySelectorAll('p'),[e,del]=a.querySelectorAll('button');p.textContent=`Bankënota ${fmt(r.notes)}, monedha ${fmt(r.coins)}, bakshish ${fmt(r.tip)}`;n.textContent=x.note;
+  e.onclick=()=>{clearForm();editing=x;V.forEach(v=>set(v,x.qty[v]||0));$('#tip').value=x.tip/100||'';$('#note').value=x.note||'';$('#save').textContent='Ruaj ndryshimet';calc();go('count')};
+  del.onclick=async()=>{if(confirm('Ta fshij këtë numërim?')){await db('readwrite',o=>o.delete(x.id));if(editing&&editing.id===x.id)clearForm();load()}};return a}));
+ if(!$('#list').children.length)$('#list').textContent='Nuk ka numërime.';
+ const list=all.filter(inPeriod),r=totals(list),days=new Set(list.map(x=>day(x.time))).size;$('#range').hidden=$('#period').value!=='custom';
+ cards($('#rstats'),[['Totali',fmt(r.total)],...money(r),['Mesatarja ditore',fmt(days?Math.round(r.total/days):0)],['Numërime',list.length],['Ndërrime',data.filter(x=>x.type==='shift'&&inPeriod(x)).length]]);
+ $('#denoms').innerHTML=V.filter(v=>r.q[v]).map(v=>{const c=v*r.q[v],p=Math.round(c/r.total*100);return`<div>${fmt(v)} × ${r.q[v]} = ${fmt(c)} <small>(${p}%)</small><div class="bar" style="width:${p}%"></div></div>`}).join('')||'<small>Nuk ka të dhëna.</small>'}
+async function load(){data=await db('readonly',o=>o.getAll());render()}
+function go(id){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('#tip').oninput=calc;['#filter','#period','#from','#to'].forEach(s=>$(s).onchange=render);
+$('#reset').onclick=()=>{if(confirm('Ta zbraz formularin?'))clearForm()};
+$('#save').onclick=async()=>{const t=calc();if($('#save').disabled||!confirm(`Ta ruaj ${fmt(t.total)}?`))return;$('#save').disabled=true;
+ const s=openShift(),base=editing||{id:crypto.randomUUID(),time:Date.now(),shift:s?s.id:null};
+ try{await db('readwrite',o=>o.put({...base,qty:{...qty},tip:t.tip,note:$('#note').value}));clearForm();await load();go('history')}catch{calc();$('#err').textContent='Ruajtja dështoi. Provo përsëri.'}};
+$('#shiftBtn').onclick=async()=>{let s=openShift();if(s){if(!confirm('Ta përfundoj ndërrimin?'))return;s={...s,end:Date.now()}}else{const c=euro($('#start').value);if(c===null)return alert('Shkruaj shumën si numër.');s={id:crypto.randomUUID(),type:'shift',time:Date.now(),start:c};$('#start').value=''}
+ await db('readwrite',o=>o.put(s));load()};
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+$('#csv').onclick=()=>download('raporti.csv','\ufeffData;Ora;Bankënota;Monedha;Totali;Bakshishi;Pa bakshish\n'+sessions().filter(inPeriod).map(x=>{const r=totals([x]);return[dmy(x.time),hm(x.time),...[r.notes,r.coins,r.total,r.tip,r.net].map(c=>(c/100).toFixed(2).replace('.',','))].join(';')}).join('\n'),'text/csv');
+$('#pdf').onclick=()=>print();
+$('#backup').onclick=()=>download(`cash-count-${day(Date.now())}.json`,JSON.stringify(data),'application/json');
+$('#restore').onchange=async e=>{try{const l=JSON.parse(await e.target.files[0].text()),n=x=>Number.isInteger(x)&&x>=0;
+ if(!l.every(x=>typeof x.id==='string'&&n(x.time)&&(x.type==='shift'?n(x.start):x.qty&&V.every(v=>n(x.qty[v]||0))&&n(x.tip))))throw 0;
+ await db('readwrite',o=>{l.forEach(x=>o.put(x))});await load();alert('Të dhënat u rikthyen.')}catch{alert('Skedari nuk është kopje e vlefshme.')}e.target.value=''};
+clearForm();load().catch(()=>alert('Baza e të dhënave nuk u hap.'));
+if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
+</script></body></html>
