@@ -14,16 +14,24 @@ button,input,select{font:inherit;color:var(--ink);background:var(--card);border:
 .bar{height:8px;background:var(--g);border-radius:4px;margin:4px 0 10px}#err{color:#ff9d9d}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:8px;background:#101f3e}nav button{flex:1;padding:4px;font-size:.8rem;background:none;border:0}nav .on{background:var(--line);color:var(--g)}
 [hidden]{display:none!important}@media print{nav,button,select,label{display:none!important}:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--dim:#333;--g:#0a6b48}.hero{background:none}}
+
+.badge{display:inline-block;padding:4px 9px;border-radius:999px;background:#1d5b52;color:#bff5df;font-size:.78rem}
+.muted{color:var(--dim)}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{margin:8px 0}.field input,.field textarea,.field select{width:100%}
+textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:72px;width:100%}
+.receipt{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:#102142}
+.receipt header{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.notice{border:1px solid #806b31;background:#332b16;color:#ffe6a3;border-radius:12px;padding:12px;margin:10px 0}
 </style></head><body>
 <header><h1>CASH COUNT PRO</h1><p>Numërimi inteligjent i parave</p></header>
 <main>
 <section id="home"><div class="hero">Totali sot<output id="today"></output><small id="todaySub"></small></div><div class="grid" id="stats"></div>
 <h2>Ndërrimi</h2><article><p id="shiftInfo"></p><label id="startBox">Paratë fillestare (€)<input id="start" inputmode="decimal" placeholder="0,00"></label><button id="shiftBtn" class="wide"></button></article>
 <button class="wide primary" data-go="count">Numëro paratë</button></section>
-<section id="count" hidden><div class="sticky" id="live"></div><article><b>Numëro me foto</b><p><small>Vendosi paratë pa mbivendosje, me dritë të mirë. Fotoja dërgohet te Anthropic vetëm kur shtyp “Analizo”.</small></p>
+<section id="count" hidden><div class="sticky" id="live"></div><article><b>Numëro me foto</b><p><small>Vendosi paratë pa mbivendosje, me dritë të mirë. Fotografia ruhet vetëm si referencë në këtë telefon. Numërimi bëhet me kontroll manual; nuk kërkohet API dhe nuk dërgohet fotoja në internet.</small></p>
 <label>Fotografo<input type="file" id="cam" accept="image/*" capture="environment"></label><label>Ose zgjidh nga galeria<input type="file" id="gal" accept="image/*"></label>
 <img id="prev" alt="Fotoja" hidden style="width:100%;border-radius:12px"><label><input type="checkbox" id="add" style="width:auto;min-height:0"> Shto mbi sasitë ekzistuese (grumbull tjetër)</label>
-<button id="scan" class="wide primary" disabled>Analizo foton</button><p id="ai" role="status"></p></article>
+<button id="scan" class="wide primary" disabled>Përdor foton si referencë</button><p id="ai" role="status"></p></article>
 <h2>Kontrollo ose numëro me dorë</h2><div id="rows"></div>
 <label>Bakshishi i përfshirë (€)<input id="tip" inputmode="decimal" placeholder="0,00"></label><label>Shënim<input id="note"></label><div class="grid" id="sum"></div><p id="err" role="alert"></p>
 <button id="save" class="wide primary">Konfirmo dhe ruaj</button><button id="reset" class="wide">Zbraz</button></section>
@@ -31,9 +39,29 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:8px;back
 <section id="reports" hidden><h2>Raportet</h2><label>Periudha<select id="period"><option value="day">Sot</option><option value="week">Kjo javë</option><option value="month" selected>Ky muaj</option><option value="custom">Zgjidh datat</option></select></label>
 <div id="range" class="grid" hidden><input type="date" id="from" aria-label="Nga"><input type="date" id="to" aria-label="Deri"></div><div class="grid" id="rstats"></div><h2>Sipas denominimit</h2><div id="denoms"></div>
 <button id="csv" class="wide">Eksporto CSV (Excel)</button><button id="pdf" class="wide">Printo / ruaj PDF</button></section>
-<section id="settings" hidden><h2>Cilësimet</h2><article><b>Njohja me AI</b><p><small>Kërkon çelësin tënd API nga console.anthropic.com (shërbim me pagesë). Ruhet vetëm në këtë telefon. Mos ia jep askujt.</small></p><label>Çelësi API<input type="password" id="key" autocomplete="off"></label><button id="keySave" class="wide">Ruaj çelësin</button><button id="keyDel" class="wide">Fshi çelësin</button></article><button id="backup" class="wide">Shkarko kopjen rezervë</button><label>Rikthe nga kopja<input type="file" id="restore" accept=".json"></label></section>
+<section id="handover" hidden><h2>Pranimi dhe dorëzimi i ndërrimit</h2>
+<div id="handoverStatus" class="notice">Nuk ka ndërrim aktiv.</div>
+<article><b>Pranimi i ndërrimit</b><p class="muted">Regjistro paratë dhe pazarin që i pranon nga kamarieri paraprak.</p>
+<label>Paratë në kuletë kur e pranove (€)<input id="receivedCash" inputmode="decimal" placeholder="0,00"></label>
+<label>Pazari që e pranove (€)<input id="receivedSales" inputmode="decimal" placeholder="0,00"></label>
+<label>Shënime gjatë pranimit<textarea id="receivedNote" placeholder="P.sh. 2 kuponë të papaguar, tavolina 4..."></textarea></label>
+<button id="saveIntake" class="wide primary">Ruaj pranimin</button></article>
+<article><b>Kuponë fiskalë të papaguar</b><p class="muted">Regjistro kuponët që janë lëshuar, por ende nuk janë paguar. Ata nuk llogariten si para në dorë.</p>
+<label>Numri i kuponit / tavolina<input id="receiptNo" placeholder="P.sh. K-105 / Tavolina 4"></label>
+<label>Çfarë ka porositur klienti<textarea id="receiptItems" placeholder="P.sh. 2 kafe, 1 ujë, 1 lëng..."></textarea></label>
+<div class="two"><label>Shuma (€)<input id="receiptAmount" inputmode="decimal" placeholder="0,00"></label><label>Ora<input id="receiptTime" type="time"></label></div>
+<label>Shënim shtesë<input id="receiptNote" placeholder="P.sh. klienti paguan në fund"></label>
+<button id="addReceipt" class="wide primary">Regjistro kuponin e papaguar</button><div id="receipts"></div></article>
+<article><b>Dorëzimi i ndërrimit</b><p class="muted">Regjistro shumën që realisht ia dorëzon personit përgjegjës.</p>
+<label>Paratë e numëruara për dorëzim (€)<input id="closingCash" inputmode="decimal" placeholder="0,00"></label>
+<label>Shuma e dorëzuar (€)<input id="deliveredCash" inputmode="decimal" placeholder="0,00"></label>
+<label>Bakshishi që mban (€)<input id="keptTips" inputmode="decimal" placeholder="0,00"></label>
+<label>Shënime gjatë dorëzimit<textarea id="closingNote" placeholder="Shënime për ndërrimin..."></textarea></label>
+<button id="saveClosing" class="wide primary">Ruaj dorëzimin dhe mbyll ndërrimin</button></article>
+</section>
+<section id="settings" hidden><h2>Cilësimet</h2><article><b>Numërimi me kamerë</b><p class="muted">Kamera punon pa API dhe pa pagesë. Për momentin fotografia shërben si referencë vizuale dhe sasitë konfirmohen manualisht. Njohja automatike e prerjeve kërkon model Computer Vision të trajnuar posaçërisht për euro; nuk do të shfaqen rezultate të sajuara.</p><span class="badge">Pa API · Pa abonim</span></article><button id="backup" class="wide">Shkarko kopjen rezervë</button><label>Rikthe nga kopja<input type="file" id="restore" accept=".json"></label></section>
 </main>
-<nav><button data-go="home" class="on">Ballina</button><button data-go="count">Numëro</button><button data-go="history">Historia</button><button data-go="reports">Raportet</button><button data-go="settings">Cilësimet</button></nav>
+<nav><button data-go="home" class="on">Ballina</button><button data-go="count">Numëro</button><button data-go="history">Historia</button><button data-go="handover">Ndërrimi</button><button data-go="reports">Raportet</button><button data-go="settings">Cilësimet</button></nav>
 <script>
 const V=[500,1000,2000,5000,10000,20000,5,10,20,50,100,200],$=s=>document.querySelector(s);
 let data=[],qty={},editing=null;
@@ -46,7 +74,7 @@ const cards=(el,a)=>el.innerHTML=a.map(([k,v])=>`<div class="card"><small>${k}</
 const money=t=>[['Bankënotat',fmt(t.notes)],['Monedhat',fmt(t.coins)],['Bakshishi',fmt(t.tip)],['Pa bakshish',fmt(t.net)]];
 const db=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('cash-count-pro',1);o.onupgradeneeded=()=>o.result.createObjectStore('sessions',{keyPath:'id'});o.onerror=()=>no(o.error);
  o.onsuccess=()=>{const t=o.result.transaction('sessions',mode),r=fn(t.objectStore('sessions'));t.oncomplete=()=>{o.result.close();ok(r&&r.result)};t.onabort=()=>no(t.error)}});
-const sessions=()=>data.filter(x=>x.type!=='shift'),openShift=()=>data.find(x=>x.type==='shift'&&!x.end);
+const sessions=()=>data.filter(x=>x.type!=='shift'&&x.type!=='receipt'),openShift=()=>data.find(x=>x.type==='shift'&&!x.end);
 function calc(){const tip=euro($('#tip').value),t=totals([{qty,tip:tip||0}]);V.forEach(v=>$('#o'+v).value=fmt(v*(qty[v]||0)));$('#live').textContent=fmt(t.total);cards($('#sum'),money(t));
  const bad=tip===null?'Bakshishi duhet të jetë numër, p.sh. 27,00.':t.net<0?'Bakshishi nuk mund ta kalojë totalin.':V.some(v=>!Number.isInteger(qty[v]||0)||qty[v]<0)?'Sasitë duhet të jenë numra të plotë, jo negativë.':'';
  $('#err').textContent=bad;$('#save').disabled=!!bad||!t.total;return t}
@@ -71,7 +99,7 @@ function render(){const all=sessions().sort((a,b)=>b.time-a.time),today=all.filt
  if(!$('#list').children.length)$('#list').textContent='Nuk ka numërime.';
  const list=all.filter(inPeriod),r=totals(list),days=new Set(list.map(x=>day(x.time))).size;$('#range').hidden=$('#period').value!=='custom';
  cards($('#rstats'),[['Totali',fmt(r.total)],...money(r),['Mesatarja ditore',fmt(days?Math.round(r.total/days):0)],['Numërime',list.length],['Ndërrime',data.filter(x=>x.type==='shift'&&inPeriod(x)).length]]);
- $('#denoms').innerHTML=V.filter(v=>r.q[v]).map(v=>{const c=v*r.q[v],p=Math.round(c/r.total*100);return`<div>${fmt(v)} × ${r.q[v]} = ${fmt(c)} <small>(${p}%)</small><div class="bar" style="width:${p}%"></div></div>`}).join('')||'<small>Nuk ka të dhëna.</small>'}
+ $('#denoms').innerHTML=V.filter(v=>r.q[v]).map(v=>{const c=v*r.q[v],p=Math.round(c/r.total*100);return`<div>${fmt(v)} × ${r.q[v]} = ${fmt(c)} <small>(${p}%)</small><div class="bar" style="width:${p}%"></div></div>`}).join('')||'<small>Nuk ka të dhëna.</small>';renderHandover()}
 async function load(){data=await db('readonly',o=>o.getAll());render()}
 function go(id){document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));scrollTo(0,0)}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -80,36 +108,72 @@ $('#reset').onclick=()=>{if(confirm('Ta zbraz formularin?'))clearForm()};
 $('#save').onclick=async()=>{const t=calc();if($('#save').disabled||!confirm(`Ta ruaj ${fmt(t.total)}?`))return;$('#save').disabled=true;
  const s=openShift(),base=editing||{id:crypto.randomUUID(),time:Date.now(),shift:s?s.id:null};
  try{await db('readwrite',o=>o.put({...base,qty:{...qty},tip:t.tip,note:$('#note').value}));clearForm();await load();go('history')}catch{calc();$('#err').textContent='Ruajtja dështoi. Provo përsëri.'}};
-$('#shiftBtn').onclick=async()=>{let s=openShift();if(s){if(!confirm('Ta përfundoj ndërrimin?'))return;s={...s,end:Date.now()}}else{const c=euro($('#start').value);if(c===null)return alert('Shkruaj shumën si numër.');s={id:crypto.randomUUID(),type:'shift',time:Date.now(),start:c};$('#start').value=''}
- await db('readwrite',o=>o.put(s));load()};
+$('#shiftBtn').onclick=async()=>{let s=openShift();if(s){go('handover');return}const c=euro($('#start').value);if(c===null)return alert('Shkruaj shumën fillestare si numër.');s={id:crypto.randomUUID(),type:'shift',time:Date.now(),start:c};$('#start').value='';await db('readwrite',o=>o.put(s));await load();go('handover')};
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 $('#csv').onclick=()=>download('raporti.csv','\ufeffData;Ora;Bankënota;Monedha;Totali;Bakshishi;Pa bakshish\n'+sessions().filter(inPeriod).map(x=>{const r=totals([x]);return[dmy(x.time),hm(x.time),...[r.notes,r.coins,r.total,r.tip,r.net].map(c=>(c/100).toFixed(2).replace('.',','))].join(';')}).join('\n'),'text/csv');
 $('#pdf').onclick=()=>print();
 $('#backup').onclick=()=>download(`cash-count-${day(Date.now())}.json`,JSON.stringify(data),'application/json');
 $('#restore').onchange=async e=>{try{const l=JSON.parse(await e.target.files[0].text()),n=x=>Number.isInteger(x)&&x>=0;
- if(!l.every(x=>typeof x.id==='string'&&n(x.time)&&(x.type==='shift'?n(x.start):x.qty&&V.every(v=>n(x.qty[v]||0))&&n(x.tip))))throw 0;
+ if(!l.every(x=>typeof x.id==='string'&&n(x.time)&&(x.type==='shift'?n(x.start):x.type==='receipt'?n(x.amount)&&typeof x.shift==='string':x.qty&&V.every(v=>n(x.qty[v]||0))&&n(x.tip))))throw 0;
  await db('readwrite',o=>{l.forEach(x=>o.put(x))});await load();alert('Të dhënat u rikthyen.')}catch{alert('Skedari nuk është kopje e vlefshme.')}e.target.value=''};
 let photo=null;
-const getKey=()=>{try{return localStorage.getItem('ccp-key')||''}catch{return''}};
 const say=t=>$('#ai').textContent=t;
 async function pick(e){const f=e.target.files[0];e.target.value='';if(!f)return;photo=null;$('#scan').disabled=true;
  try{const b=await createImageBitmap(f),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
  photo=c.toDataURL('image/jpeg',.85);$('#prev').src=photo;$('#prev').hidden=false;$('#scan').disabled=false;
- say(Math.max(b.width,b.height)<1000?'Kujdes: fotoja ka rezolucion të ulët.':'')}catch{say('Formati i fotos nuk mbështetet.')}}
+ say('Fotoja u përgatit lokalisht. Nuk është dërguar askund. Numëro prerjet më poshtë dhe korrigjo sasitë.')}catch{say('Formati i fotos nuk mbështetet.')}}
 $('#cam').onchange=$('#gal').onchange=pick;
-$('#scan').onclick=async()=>{if(!getKey())return say('Shto çelësin API te Cilësimet, ose numëro me dorë.');if(!navigator.onLine)return say('Pa internet. Numëro me dorë.');
- $('#scan').disabled=true;say('Po analizoj...');
- try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-  body:JSON.stringify({model:'claude-sonnet-5-6',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:photo.split(',')[1]}},{type:'text',text:'Count the euro banknotes and coins visible in this photo. Count each physical object once. Ignore 1 and 2 cent coins. Do not guess hidden or unidentifiable objects. Reply with JSON only: {"counts":{"<value in cents>":<quantity>},"confidence":"high|medium|low","note":"short warning in Albanian about anything unclear, else empty"}. Allowed keys: '+V.join(',')}]}]})});
-  if(!r.ok)throw Error(r.status===401?'Çelësi API nuk është i vlefshëm.':'Shërbimi ktheu gabimin '+r.status+'.');
-  const text=(await r.json()).content.filter(x=>x.type==='text').map(x=>x.text).join(''),j=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
-  const found=V.map(v=>{const n=j.counts[v]??0;if(!Number.isInteger(n)||n<0)throw Error('Përgjigje e pavlefshme.');return[v,n]});
-  if(!found.some(x=>x[1]))throw Error('Nuk u dallua asnjë euro. Provo një foto tjetër.');
-  const add=$('#add').checked;found.forEach(([v,n])=>set(v,n+(add?qty[v]||0:0)));
-  say(`Siguria: ${{high:'e lartë',medium:'mesatare',low:'e ulët'}[j.confidence]||'e panjohur'}. ${j.note||''} Kontrollo çdo sasi para ruajtjes.`);photo=null}
- catch(e){say((e instanceof TypeError||e instanceof SyntaxError?'Analiza dështoi.':e.message)+' Mund të numërosh me dorë.');$('#scan').disabled=false}};
-$('#keySave').onclick=()=>{const k=$('#key').value.trim();if(!k)return;try{localStorage.setItem('ccp-key',k);$('#key').value='';alert('Çelësi u ruajt.')}catch{alert('Çelësi nuk u ruajt.')}};
-$('#keyDel').onclick=()=>{try{localStorage.removeItem('ccp-key')}catch{}alert('Çelësi u fshi.')};
+$('#scan').onclick=()=>{if(!photo)return;say('Fotografia është vetëm referencë vizuale. Numërimi automatik nuk është aktiv sepse nuk ka model lokal të trajnuar për prerjet euro. Plotëso sasitë manualisht më poshtë.');document.querySelector('#rows').scrollIntoView({behavior:'smooth'});};
+
+function activeReceipts(){const s=openShift();return data.filter(x=>x.type==='receipt'&&s&&x.shift===s.id).sort((a,b)=>b.time-a.time)}
+function renderHandover(){
+ const s=openShift(),box=$('#handoverStatus');
+ if(!s){box.textContent='Nuk ka ndërrim aktiv. Fillo ndërrimin nga Ballina për të regjistruar pranimin.';$('#saveIntake').disabled=true;$('#addReceipt').disabled=true;$('#saveClosing').disabled=true;$('#receipts').textContent='';return}
+ $('#saveIntake').disabled=false;$('#addReceipt').disabled=false;$('#saveClosing').disabled=false;
+ const r=activeReceipts(),unpaid=r.filter(x=>x.status!=='paid'),sum=unpaid.reduce((a,x)=>a+x.amount,0);
+ box.textContent=`Ndërrimi aktiv: ${dmy(s.time)} ${hm(s.time)}. ${unpaid.length} kuponë të papaguar, gjithsej ${fmt(sum)}.`;
+ $('#receivedCash').value=s.receivedCash==null?'':(s.receivedCash/100).toFixed(2);
+ $('#receivedSales').value=s.receivedSales==null?'':(s.receivedSales/100).toFixed(2);
+ $('#receivedNote').value=s.receivedNote||'';
+ $('#receipts').replaceChildren(...r.map(x=>{
+  const a=document.createElement('div');a.className='receipt';
+  const h=document.createElement('header'),b=document.createElement('b'),st=document.createElement('span');
+  b.textContent=`${x.label||'Kupon'} · ${fmt(x.amount)}`;st.className='badge';st.textContent=x.status==='paid'?'Paguar':'Papaguar';h.append(b,st);
+  const p=document.createElement('p');p.textContent=`${x.items||'Pa përshkrim'} · ${dmy(x.time)} ${x.clock||hm(x.time)}${x.note?' · '+x.note:''}`;
+  const actions=document.createElement('div'),toggle=document.createElement('button'),del=document.createElement('button');
+  toggle.textContent=x.status==='paid'?'Ktheje papaguar':'Shëno si paguar';del.textContent='Fshi';
+  toggle.onclick=async()=>{await db('readwrite',o=>o.put({...x,status:x.status==='paid'?'unpaid':'paid',paidAt:x.status==='paid'?null:Date.now()}));await load()};
+  del.onclick=async()=>{if(confirm('Ta fshij këtë kupon?')){await db('readwrite',o=>o.delete(x.id));await load()}};
+  actions.append(toggle,del);a.append(h,p,actions);return a
+ }));
+ if(!r.length)$('#receipts').textContent='Nuk ka kuponë të regjistruar.';
+}
+$('#saveIntake').onclick=async()=>{
+ const s=openShift();if(!s)return;const c=euro($('#receivedCash').value),p=euro($('#receivedSales').value);
+ if(c===null||p===null)return alert('Shkruaj shuma të vlefshme.');
+ await db('readwrite',o=>o.put({...s,receivedCash:c,receivedSales:p,receivedNote:$('#receivedNote').value,intakeUpdated:Date.now()}));
+ await load();alert('Pranimi i ndërrimit u ruajt.')
+};
+$('#addReceipt').onclick=async()=>{
+ const s=openShift();if(!s)return;const amount=euro($('#receiptAmount').value),label=$('#receiptNo').value.trim(),items=$('#receiptItems').value.trim();
+ if(amount===null||amount<=0||!label||!items)return alert('Plotëso numrin/tavolinën, porosinë dhe shumën.');
+ const clock=$('#receiptTime').value||hm(Date.now());
+ await db('readwrite',o=>o.put({id:crypto.randomUUID(),type:'receipt',shift:s.id,time:Date.now(),clock,label,items,amount,status:'unpaid',note:$('#receiptNote').value}));
+ ['#receiptNo','#receiptItems','#receiptAmount','#receiptTime','#receiptNote'].forEach(q=>$(q).value='');
+ await load();alert('Kuponi u regjistrua si i papaguar.')
+};
+$('#saveClosing').onclick=async()=>{
+ const s=openShift();if(!s)return;
+ const counted=euro($('#closingCash').value),delivered=euro($('#deliveredCash').value),tips=euro($('#keptTips').value);
+ if(counted===null||delivered===null||tips===null)return alert('Plotëso shumat me vlera të vlefshme.');
+ if(delivered+tips>counted)return alert('Shuma e dorëzuar dhe bakshishi i mbajtur nuk mund të kalojnë paratë e numëruara.');
+ const receipts=activeReceipts(),unpaid=receipts.filter(x=>x.status!=='paid'),unpaidTotal=unpaid.reduce((a,x)=>a+x.amount,0);
+ const diff=counted-delivered-tips;
+ if(!confirm(`Mbyll ndërrimin?\\nNumëruar: ${fmt(counted)}\\nDorëzuar: ${fmt(delivered)}\\nBakshish i mbajtur: ${fmt(tips)}\\nDiferencë: ${fmt(diff)}\\nKuponë ende papaguar: ${unpaid.length} (${fmt(unpaidTotal)})`))return;
+ await db('readwrite',o=>o.put({...s,end:Date.now(),closingCash:counted,deliveredCash:delivered,keptTips:tips,closingNote:$('#closingNote').value,closingDifference:diff,unpaidAtClose:unpaid.length,unpaidAmountAtClose:unpaidTotal}));
+ await load();go('home');alert('Dorëzimi u ruajt dhe ndërrimi u mbyll.')
+};
+
 clearForm();load().catch(()=>alert('Baza e të dhënave nuk u hap.'));
 if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
 </script></body></html>
