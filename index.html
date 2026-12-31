@@ -1,161 +1,38 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="sq">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1220">
-  <meta name="description" content="WORLD DOMINION — simulator strategjik global. Ndërto shtetin tënd dhe ndrysho historinë.">
-  <title>WORLD DOMINION — Strategjia globale</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shteti Im</title>
+<meta name="theme-color" content="#14324a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--sea:#14324a;--paper:#eef2ee;--ink:#10202c;--brass:#c79a3b;--red:#a63d32}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--paper);color:var(--ink);padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+header{background:var(--sea);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:4px solid var(--brass)}
+h1,h2{font-family:Georgia,serif;margin:0}
+h1{font-size:26px}
+h2{font-size:18px;margin:18px 0 8px}
+main{padding:0 14px;max-width:600px;margin:auto}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #c9d3cc}
+button,select{font:inherit;border-radius:8px;border:1px solid var(--sea);padding:12px;background:#fff;color:var(--ink);width:100%}
+button{text-align:left;margin-bottom:8px}
+button:disabled{opacity:.4}
+button small{display:block;color:#506270}
+.main{background:var(--brass);border-color:var(--brass);text-align:center;font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--sea);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav div{display:flex;gap:4px}
+nav button{margin:6px 0 0;padding:9px 0;text-align:center;font-size:12px}
+nav button.on{background:var(--brass)}
+#msg{background:#fff;border-left:4px solid var(--brass);padding:10px;margin-top:12px;white-space:pre-line}
+</style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <button class="brand" id="brandHome" aria-label="Kthehu në panelin kryesor">
-        <span class="brand-mark">WD</span>
-        <span class="brand-copy"><strong>WORLD DOMINION</strong><small>SIMULATOR STRATEGJIK GLOBAL</small></span>
-      </button>
-      <div class="world-clock">
-        <span class="live-dot"></span>
-        <span class="clock-label">KOHA BOTËRORE</span>
-        <strong id="gameDate">01.01.1914</strong>
-        <span class="clock-year" id="gameYear">VITI 1914</span>
-      </div>
-      <div class="top-actions">
-        <button class="icon-button" id="saveButton" title="Ruaj fushatën" aria-label="Ruaj fushatën">▣</button>
-        <button class="icon-button" id="notificationsButton" title="Njoftimet" aria-label="Njoftimet">♧<i id="notificationDot"></i></button>
-        <button class="profile-chip" id="profileButton"><span class="avatar">L</span><span>LOJTARI</span></button>
-      </div>
-    </header>
-
-    <div class="workspace">
-      <aside class="sidebar left-sidebar" id="leftSidebar">
-        <div class="sidebar-heading">KOMANDA QENDRORE</div>
-        <button class="nav-item active" data-view="overview"><span class="nav-icon">⌂</span> Paneli kryesor</button>
-        <button class="nav-item" data-view="map"><span class="nav-icon">◎</span> Harta globale <em>SË SHPEJTI</em></button>
-        <button class="nav-item" data-view="country"><span class="nav-icon">♙</span> Shteti im <em>SË SHPEJTI</em></button>
-        <div class="nav-separator"></div>
-        <div class="sidebar-heading">MENAXHIMI I SHTETIT</div>
-        <button class="nav-item" data-view="economy"><span class="nav-icon">◈</span> Ekonomia <em>SË SHPEJTI</em></button>
-        <button class="nav-item" data-view="military"><span class="nav-icon">⚔</span> Ushtria <em>SË SHPEJTI</em></button>
-        <button class="nav-item" data-view="diplomacy"><span class="nav-icon">◇</span> Diplomacia <em>SË SHPEJTI</em></button>
-        <button class="nav-item" data-view="politics"><span class="nav-icon">▤</span> Politika <em>SË SHPEJTI</em></button>
-        <button class="nav-item" data-view="technology"><span class="nav-icon">⌘</span> Teknologjia <em>SË SHPEJTI</em></button>
-        <div class="nav-separator"></div>
-        <div class="sidebar-heading">FUSHATA</div>
-        <button class="nav-item" data-view="campaigns"><span class="nav-icon">▣</span> Fushatat e mia</button>
-        <button class="nav-item" data-view="events"><span class="nav-icon">◷</span> Kronika botërore</button>
-        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Cilësimet</button>
-        <div class="sidebar-footer">
-          <span class="status-indicator"></span>
-          <span>Motori lokal aktiv</span>
-          <small>VERSIONI 0.1.0</small>
-        </div>
-      </aside>
-
-      <main class="main-content">
-        <section class="welcome-row">
-          <div>
-            <div class="eyebrow">QENDRA E STRATEGJISË • 1914 — E ARDHMJA</div>
-            <h1 id="pageTitle">Paneli kryesor</h1>
-            <p id="pageSubtitle">Përgatitu të shkruash historinë. Bota pret vendimet e tua.</p>
-          </div>
-          <div class="welcome-actions">
-            <button class="button button-quiet" id="newCampaignTop">＋ Fushatë e re</button>
-            <button class="button button-primary" id="continueButton">Vazhdo lojën <span>→</span></button>
-          </div>
-        </section>
-
-        <section class="campaign-banner">
-          <div class="banner-art" aria-hidden="true"><div class="globe-ring"></div><div class="globe">◉</div></div>
-          <div class="banner-content">
-            <span class="banner-tag">SIMULIM GLOBAL • HISTORI ALTERNATIVE</span>
-            <h2>Një botë. Qindra shtete.<br><span>Histori që e shkruan ti.</span></h2>
-            <p>Zgjidh një shtet, ndërto fuqinë tënde dhe përballu me një botë që evoluon në kohë reale.</p>
-            <button class="button button-light" id="startCampaignButton">Krijo fushatën tënde <span>→</span></button>
-          </div>
-          <div class="banner-meta"><span>WORLD</span><strong>DOMINION</strong><small>RULE • CHANGE • SURVIVE</small></div>
-        </section>
-
-        <section class="section-heading">
-          <div><h2>Gjendja e simulimit</h2><p>Të dhënat e fushatës aktive</p></div>
-          <span class="system-pill"><i></i> SISTEMI AKTIV</span>
-        </section>
-
-        <section class="stats-grid">
-          <article class="stat-card"><div class="stat-top"><span>DATA NË LOJË</span><span class="stat-icon">◷</span></div><strong id="statDate">01.01.1914</strong><small>Kalendari i simulimit</small></article>
-          <article class="stat-card"><div class="stat-top"><span>SHPEJTËSIA</span><span class="stat-icon">≫</span></div><strong id="statSpeed">1×</strong><small id="statRunState">Simulimi në pauzë</small></article>
-          <article class="stat-card"><div class="stat-top"><span>FUSHATA</span><span class="stat-icon">▣</span></div><strong id="statCampaign">Asnjë</strong><small>Fushata aktive</small></article>
-          <article class="stat-card"><div class="stat-top"><span>STATUSI</span><span class="stat-icon">◎</span></div><strong class="status-text" id="statStatus">Gati</strong><small>Motori i lojës</small></article>
-        </section>
-
-        <section class="content-grid">
-          <article class="panel map-panel">
-            <div class="panel-header"><div><h3>Harta strategjike</h3><p>Pamja globale e botës</p></div><span class="coming-tag">MODULI I HARTËS</span></div>
-            <div class="map-placeholder">
-              <div class="map-grid"></div>
-              <div class="map-orbit orbit-one"></div><div class="map-orbit orbit-two"></div>
-              <div class="map-world-symbol">◎</div>
-              <div class="map-message"><strong>Harta globale po përgatitet</strong><span>Motori i hartës dhe provincave do të integrohet në Fazën 2.</span></div>
-              <div class="map-coordinates">WORLD MAP ENGINE / INITIALIZING</div>
-            </div>
-            <div class="map-legend"><span><i class="legend-dot dot-neutral"></i> Territore</span><span><i class="legend-dot dot-selected"></i> Shteti i zgjedhur</span><span><i class="legend-dot dot-unit"></i> Njësi ushtarake</span></div>
-          </article>
-
-          <article class="panel time-panel">
-            <div class="panel-header"><div><h3>Kontrolli i kohës</h3><p>Simulimi real-time</p></div><span class="live-label"><i></i> MOTOR LOKAL</span></div>
-            <div class="date-display"><span>DATA AKTUALE</span><strong id="largeDate">01 JANAR 1914</strong><small id="timeStatus">Simulimi është në pauzë</small></div>
-            <div class="speed-label">SHPEJTËSIA E SIMULIMIT</div>
-            <div class="speed-controls">
-              <button class="speed-button selected" data-speed="1">1×</button>
-              <button class="speed-button" data-speed="2">2×</button>
-              <button class="speed-button" data-speed="5">5×</button>
-              <button class="speed-button" data-speed="10">10×</button>
-            </div>
-            <div class="time-actions"><button class="button button-primary full" id="pausePlayButton">▶ Fillo simulimin</button><button class="button button-quiet full" id="advanceDayButton">＋ Një ditë</button></div>
-            <p class="fine-print">Koha e lojës ecën vetëm kur simulimi është aktiv. Mund ta ndalosh në çdo moment.</p>
-          </article>
-        </section>
-
-        <section class="content-grid lower-grid">
-          <article class="panel">
-            <div class="panel-header"><div><h3>Kronika botërore</h3><p>Ngjarjet e regjistruara në këtë fushatë</p></div><button class="text-button" data-view="events">Shiko të gjitha →</button></div>
-            <div class="event-list" id="eventList"><div class="empty-state"><span>◷</span><strong>Nuk ka ende ngjarje</strong><small>Krijo një fushatë për të nisur kronikën tënde.</small></div></div>
-          </article>
-          <article class="panel">
-            <div class="panel-header"><div><h3>Konfigurimi i fushatës</h3><p>Rregullat e botës</p></div><span class="config-icon">⚙</span></div>
-            <div class="config-list">
-              <div><span>Historia</span><strong>Alternative</strong></div>
-              <div><span>Vështirësia</span><strong>Realiste</strong></div>
-              <div><span>Periudhat</span><strong>Të gjitha</strong></div>
-              <div><span>Përmbajtja</span><strong>Globale</strong></div>
-              <div><span>Gjuha</span><strong>Shqip</strong></div>
-              <div><span>Modaliteti</span><strong>Solo + Multiplayer</strong></div>
-            </div>
-          </article>
-        </section>
-        <footer class="main-footer"><span>WORLD DOMINION © 2026</span><span>VERSIONI 0.1.0 • FAZA 1</span><span>NDËRTUAR PËR STRATEGJISTË</span></footer>
-      </main>
-    </div>
-  </div>
-
-  <div class="modal-backdrop hidden" id="campaignModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-card">
-      <div class="modal-heading"><div><span class="eyebrow">KONFIGURIMI I FUSHATËS</span><h2 id="modalTitle">Krijo një botë të re</h2></div><button class="modal-close" id="closeModal" aria-label="Mbyll">×</button></div>
-      <p class="modal-description">Përcakto pikën e nisjes. Vendimet e ardhshme do ta formësojnë historinë e kësaj bote.</p>
-      <label for="campaignName">Emri i fushatës</label>
-      <input id="campaignName" maxlength="48" value="Rendi i ri botëror" autocomplete="off">
-      <label for="startYear">Viti i fillimit</label>
-      <select id="startYear"><option value="1914">1914 — Para Luftës së Parë Botërore</option><option value="1939">1939 — Para Luftës së Dytë Botërore</option><option value="1991">1991 — Fundi i Luftës së Ftohtë</option><option value="2026">2026 — Bota moderne</option></select>
-      <div class="modal-note"><span>ⓘ</span><span>Faza 1 krijon dhe ruan profilin e fushatës. Zgjedhja e shtetit dhe simulimi i plotë historik do të shtohen në fazat pasuese.</span></div>
-      <div class="modal-actions"><button class="button button-quiet" id="cancelCampaign">Anulo</button><button class="button button-primary" id="createCampaign">Krijo fushatën</button></div>
-      <p class="modal-error" id="modalError" aria-live="polite"></p>
-    </div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js"></script>
+<header><h1 id="title">Shteti Im</h1><div id="sub">Zgjidh shtetin dhe udhëhiqe</div></header>
+<main id="app"></main>
+<nav id="nav" hidden></nav>
+<script src="app.js"></script>
 </body>
 </html>

@@ -1,360 +1,101 @@
-(() => {
-  "use strict";
-
-  const DB_NAME = "world-dominion-db";
-  const DB_VERSION = 1;
-  const STORE = "campaigns";
-  const ACTIVE_KEY = "activeCampaignId";
-  const DAY_MS = 1000;
-  const $ = (selector) => document.querySelector(selector);
-
-  const state = {
-    campaign: null,
-    running: false,
-    speed: 1,
-    timer: null,
-    db: null,
-    toastTimer: null
-  };
-
-  const monthNames = ["JANAR", "SHKURT", "MARS", "PRILL", "MAJ", "QERSHOR", "KORRIK", "GUSHT", "SHTATOR", "TETOR", "NËNTOR", "DHJETOR"];
-
-  function formatDate(date) {
-    const day = String(date.getUTCDate()).padStart(2, "0");
-    const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-    return `${day}.${month}.${date.getUTCFullYear()}`;
-  }
-
-  function formatLongDate(date) {
-    return `${String(date.getUTCDate()).padStart(2, "0")} ${monthNames[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
-  }
-
-  function openDatabase() {
-    return new Promise((resolve, reject) => {
-      if (!("indexedDB" in window)) {
-        reject(new Error("Shfletuesi nuk e mbështet IndexedDB."));
-        return;
-      }
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(STORE)) {
-          const store = db.createObjectStore(STORE, { keyPath: "id" });
-          store.createIndex("updatedAt", "updatedAt", { unique: false });
-        }
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error("Nuk u hap databaza lokale."));
-    });
-  }
-
-  function dbPut(campaign) {
-    return new Promise((resolve, reject) => {
-      const tx = state.db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(campaign);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error || new Error("Ruajtja dështoi."));
-      tx.onabort = () => reject(tx.error || new Error("Ruajtja u anulua."));
-    });
-  }
-
-  function dbGet(id) {
-    return new Promise((resolve, reject) => {
-      const tx = state.db.transaction(STORE, "readonly");
-      const request = tx.objectStore(STORE).get(id);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error("Leximi dështoi."));
-    });
-  }
-
-  function dbGetAll() {
-    return new Promise((resolve, reject) => {
-      const tx = state.db.transaction(STORE, "readonly");
-      const request = tx.objectStore(STORE).getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error || new Error("Nuk u lexuan fushatat."));
-    });
-  }
-
-  function makeId() {
-    if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
-    return `wd-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  }
-
-  function createCampaign(name, year) {
-    const safeName = name.trim().slice(0, 48);
-    const startDate = new Date(Date.UTC(Number(year), 0, 1));
-    return {
-      id: makeId(),
-      name: safeName,
-      startYear: Number(year),
-      currentDate: startDate.toISOString(),
-      speed: 1,
-      running: false,
-      historyMode: "alternative",
-      difficulty: "realistic",
-      contentScope: "global",
-      language: "sq",
-      gameMode: "both",
-      status: "created",
-      events: [{
-        id: makeId(),
-        date: startDate.toISOString(),
-        type: "campaign",
-        title: "Fushata u krijua",
-        description: `U krijua bota "${safeName}". Historia alternative është gati të marrë formë.`
-      }],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-  }
-
-  function setCampaign(campaign) {
-    state.campaign = campaign;
-    localStorage.setItem(ACTIVE_KEY, campaign.id);
-    render();
-  }
-
-  async function persistCampaign(showMessage = false) {
-    if (!state.campaign || !state.db) return;
-    state.campaign.updatedAt = new Date().toISOString();
-    await dbPut(state.campaign);
-    if (showMessage) showToast("Fushata u ruajt me sukses.");
-  }
-
-  function render() {
-    const campaign = state.campaign;
-    const date = campaign ? new Date(campaign.currentDate) : new Date(Date.UTC(1914, 0, 1));
-    const dateText = formatDate(date);
-    $("#gameDate").textContent = dateText;
-    $("#gameYear").textContent = `VITI ${date.getUTCFullYear()}`;
-    $("#statDate").textContent = dateText;
-    $("#largeDate").textContent = formatLongDate(date);
-    $("#statSpeed").textContent = `${state.speed}×`;
-    $("#statRunState").textContent = state.running ? "Simulimi është aktiv" : "Simulimi në pauzë";
-    $("#timeStatus").textContent = state.running ? "Koha po ecën në këtë fushatë" : "Simulimi është në pauzë";
-    $("#statCampaign").textContent = campaign ? campaign.name : "Asnjë";
-    $("#statStatus").textContent = campaign ? (state.running ? "Në zhvillim" : "Gati") : "Gati";
-    $("#pausePlayButton").textContent = state.running ? "Ⅱ Ndal simulimin" : "▶ Fillo simulimin";
-    $("#continueButton").disabled = !campaign;
-    $("#continueButton").style.opacity = campaign ? "1" : ".55";
-    document.querySelectorAll(".speed-button").forEach(button => {
-      button.classList.toggle("selected", Number(button.dataset.speed) === state.speed);
-    });
-    renderEvents();
-  }
-
-  function renderEvents() {
-    const list = $("#eventList");
-    const events = state.campaign ? [...state.campaign.events].reverse().slice(0, 5) : [];
-    if (!events.length) {
-      list.innerHTML = '<div class="empty-state"><span>◷</span><strong>Nuk ka ende ngjarje</strong><small>Krijo një fushatë për të nisur kronikën tënde.</small></div>';
-      return;
-    }
-    list.innerHTML = events.map(event => {
-      const date = formatDate(new Date(event.date));
-      return `<div class="event-row"><span class="event-marker">◆</span><div><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.description)}</small></div><time>${date}</time></div>`;
-    }).join("");
-  }
-
-  function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    })[char]);
-  }
-
-  function addEvent(title, description, type = "system") {
-    if (!state.campaign) return;
-    state.campaign.events.push({
-      id: makeId(),
-      date: state.campaign.currentDate,
-      type,
-      title,
-      description
-    });
-    if (state.campaign.events.length > 100) state.campaign.events.shift();
-    renderEvents();
-  }
-
-  function advanceOneDay() {
-    if (!state.campaign) {
-      showToast("Së pari krijo një fushatë të re.");
-      openCampaignModal();
-      return;
-    }
-    const date = new Date(state.campaign.currentDate);
-    date.setUTCDate(date.getUTCDate() + 1);
-    state.campaign.currentDate = date.toISOString();
-    render();
-    persistCampaign().catch(() => showToast("Kujdes: dita kaloi, por ruajtja dështoi."));
-  }
-
-  function stopTimer() {
-    if (state.timer !== null) {
-      window.clearInterval(state.timer);
-      state.timer = null;
-    }
-  }
-
-  function setRunning(running) {
-    if (running && !state.campaign) {
-      showToast("Krijo një fushatë para se të nisësh simulimin.");
-      openCampaignModal();
-      return;
-    }
-    state.running = running;
-    if (state.campaign) state.campaign.running = running;
-    stopTimer();
-    if (running) {
-      const interval = Math.max(120, DAY_MS / state.speed);
-      state.timer = window.setInterval(advanceOneDay, interval);
-    }
-    render();
-    persistCampaign().catch(() => showToast("Nuk u ruajt statusi i simulimit."));
-  }
-
-  function setSpeed(speed) {
-    state.speed = Number(speed);
-    if (state.campaign) state.campaign.speed = state.speed;
-    if (state.running) {
-      stopTimer();
-      state.timer = window.setInterval(advanceOneDay, Math.max(120, DAY_MS / state.speed));
-    }
-    render();
-    persistCampaign().catch(() => showToast("Nuk u ruajt shpejtësia."));
-  }
-
-  function openCampaignModal() {
-    $("#campaignModal").classList.remove("hidden");
-    $("#modalError").textContent = "";
-    $("#campaignName").focus();
-  }
-
-  function closeCampaignModal() {
-    $("#campaignModal").classList.add("hidden");
-  }
-
-  function showToast(message) {
-    const toast = $("#toast");
-    toast.textContent = message;
-    toast.classList.add("show");
-    window.clearTimeout(state.toastTimer);
-    state.toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2600);
-  }
-
-  async function handleCreateCampaign() {
-    const name = $("#campaignName").value.trim();
-    const year = $("#startYear").value;
-    if (!name) {
-      $("#modalError").textContent = "Shkruaj një emër për fushatën.";
-      $("#campaignName").focus();
-      return;
-    }
-    const campaign = createCampaign(name, year);
-    try {
-      await dbPut(campaign);
-      setCampaign(campaign);
-      state.running = false;
-      state.speed = 1;
-      closeCampaignModal();
-      showToast("Fushata e re u krijua dhe u ruajt.");
-    } catch (error) {
-      $("#modalError").textContent = "Nuk u ruajt fushata. Kontrollo hapësirën e shfletuesit.";
-    }
-  }
-
-  async function loadActiveCampaign() {
-    const id = localStorage.getItem(ACTIVE_KEY);
-    if (!id) return;
-    const campaign = await dbGet(id);
-    if (campaign) {
-      setCampaign(campaign);
-      state.speed = Number(campaign.speed) || 1;
-      state.running = false;
-      campaign.running = false;
-      render();
-    }
-  }
-
-  function showView(view) {
-    const titles = {
-      overview: ["Paneli kryesor", "Përgatitu të shkruash historinë. Bota pret vendimet e tua."],
-      map: ["Harta globale", "Harta interaktive dhe sistemi i provincave do të ndërtohen në Fazën 2."],
-      country: ["Shteti im", "Administrimi i shtetit do të aktivizohet pas krijimit të hartës dhe shteteve."],
-      economy: ["Ekonomia", "Sistemi ekonomik do të ndërtohet në fazat e ardhshme."],
-      military: ["Ushtria", "Menaxhimi ushtarak do të ndërtohet në fazat e ardhshme."],
-      diplomacy: ["Diplomacia", "Marrëdhëniet ndërkombëtare do të ndërtohen në fazat e ardhshme."],
-      politics: ["Politika", "Sistemi politik do të ndërtohet në fazat e ardhshme."],
-      technology: ["Teknologjia", "Pema e kërkimit do të ndërtohet në fazat e ardhshme."],
-      campaigns: ["Fushatat e mia", "Fushatat ruhen lokalisht në këtë pajisje."],
-      events: ["Kronika botërore", "Ngjarjet e regjistruara gjatë fushatës aktive."],
-      settings: ["Cilësimet", "Konfigurimi bazë i aplikacionit."]
-    };
-    const info = titles[view] || titles.overview;
-    $("#pageTitle").textContent = info[0];
-    $("#pageSubtitle").textContent = info[1];
-    document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.view === view));
-    if (view !== "overview") showToast(info[1]);
-    if (view === "campaigns") openCampaignModalForList();
-    if (view === "events") showToast(state.campaign ? `${state.campaign.events.length} ngjarje të regjistruara.` : "Nuk ka ende fushatë aktive.");
-  }
-
-  async function openCampaignModalForList() {
-    const campaigns = await dbGetAll().catch(() => []);
-    if (!campaigns.length) {
-      showToast("Nuk ke ende fushata të ruajtura.");
-      return;
-    }
-    const latest = campaigns.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0];
-    showToast(`Fushata e fundit: ${latest.name}`);
-  }
-
-  async function init() {
-    try {
-      state.db = await openDatabase();
-      await loadActiveCampaign();
-    } catch (error) {
-      showToast("Ruajtja lokale nuk është e disponueshme në këtë mjedis.");
-    }
-
-    $("#startCampaignButton").addEventListener("click", openCampaignModal);
-    $("#newCampaignTop").addEventListener("click", openCampaignModal);
-    $("#closeModal").addEventListener("click", closeCampaignModal);
-    $("#cancelCampaign").addEventListener("click", closeCampaignModal);
-    $("#createCampaign").addEventListener("click", handleCreateCampaign);
-    $("#campaignModal").addEventListener("click", event => {
-      if (event.target === $("#campaignModal")) closeCampaignModal();
-    });
-    $("#campaignName").addEventListener("keydown", event => {
-      if (event.key === "Enter") handleCreateCampaign();
-    });
-    $("#pausePlayButton").addEventListener("click", () => setRunning(!state.running));
-    $("#advanceDayButton").addEventListener("click", advanceOneDay);
-    document.querySelectorAll(".speed-button").forEach(button => button.addEventListener("click", () => setSpeed(button.dataset.speed)));
-    $("#saveButton").addEventListener("click", () => persistCampaign(true).catch(() => showToast("Ruajtja dështoi.")));
-    $("#continueButton").addEventListener("click", () => {
-      if (!state.campaign) return openCampaignModal();
-      setRunning(true);
-    });
-    $("#brandHome").addEventListener("click", () => showView("overview"));
-    document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
-    $("#notificationsButton").addEventListener("click", () => showToast(state.campaign ? `Kronika ka ${state.campaign.events.length} ngjarje.` : "Nuk ka njoftime të reja."));
-    $("#profileButton").addEventListener("click", () => showToast("Profili i lojtarit do të zgjerohet në fazat e ardhshme."));
-
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => showToast("Instalimi offline nuk u aktivizua."));
-      });
-    }
-    render();
-  }
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && state.running) {
-      // Në Fazën 1 simulimi ndalet kur aplikacioni largohet, për të shmangur humbjen e kohës.
-      setRunning(false);
-    }
-  });
-
-  init();
-})();
+// emri, popullsia (mln), PBB (mld $), ushtarë (mijë). Vlera të përafërta për lojë.
+const C=[['Kosova',1.6,11,5],['Shqipëria',2.4,25,8],['Maqedonia e Veriut',1.8,16,8],['Mali i Zi',.6,8,2],['Serbia',6.6,85,28],['Kroacia',3.9,90,15],['Greqia',10.4,250,130],['Italia',59,2400,165],['Gjermania',84,4600,180],['Franca',68,3100,200],['Britania',69,3500,140],['Zvicra',9,900,20],['Turqia',86,1300,355],['SHBA',340,29000,1300],['Kina',1410,18500,2000],['Rusia',144,2100,1200],['Japonia',124,4100,230],['India',1440,3900,1450],['Brazili',212,2200,360],['Egjipti',115,390,440]];
+const KEY='shteti-im-v1';
+let S=null,tab=0,note='';
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const n=v=>v.toLocaleString('de-DE',{maximumFractionDigits:1});
+const me=()=>S.all[S.i];
+const power=c=>Math.round(Math.sqrt(c.gdp)*4+Math.sqrt(c.army*c.q)+Math.sqrt(c.pop)*2);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function start(i){
+ S={i,m:0,ap:3,tax:25,stab:65,happy:60,edu:50,tech:30,infra:40,over:'',
+ all:C.map(c=>({name:c[0],pop:c[1],gdp:c[2],army:c[3],q:50,rel:50,trade:0,ally:0,war:0}))};
+ S.cash=me().gdp*.05;note='Mirë se erdhe në krye të shtetit. Ke 3 veprime çdo muaj.';save();draw();
+}
+// [emri, përshkrimi, kosto si % e PBB-së, efekti]
+const A=[
+[['Investo në industri','PBB +1,5%',1,()=>me().gdp*=1.015],
+ ['Ndërto infrastrukturë','Rrit ekonominë afatgjatë',1.2,()=>S.infra=clamp(S.infra+4)],
+ ['Tërhiq investime të huaja','Varet nga stabiliteti',.3,()=>{me().gdp*=1+S.stab/6000}],
+ ['Merr kredi','Arka +5% e PBB, stabiliteti -3',-5,()=>S.stab-=3]],
+[['Rekruto ushtarë','Ushtria +8%',.5,()=>{me().army*=1.08;S.happy-=1}],
+ ['Modernizo armatimin','Cilësia +5',1,()=>me().q=clamp(me().q+5+S.tech/30)],
+ ['Stërvitje ushtarake','Cilësia +2, stabiliteti +2',.3,()=>{me().q=clamp(me().q+2);S.stab+=2}],
+ ['Demobilizo','Ushtria -8%, kursen para',-.3,()=>me().army*=.92]],
+[['Shëndetësi','Lumturia +6',1,()=>S.happy+=6],
+ ['Arsim','Arsimi +5',.8,()=>S.edu=clamp(S.edu+5)],
+ ['Shkencë dhe teknologji','Teknologjia +4',1,()=>S.tech=clamp(S.tech+3+S.edu/40)],
+ ['Lufto korrupsionin','Stabiliteti +6',.4,()=>S.stab+=6]]];
+const D=[
+['Vizitë shtetërore','Marrëdhëniet +10',.1,t=>t.rel+=10],
+['Marrëveshje tregtare','Kërkon marrëdhënie 60+',.2,t=>t.trade=1,t=>t.rel>=60&&!t.trade&&!t.war],
+['Aleancë mbrojtëse','Kërkon marrëdhënie 80+',.3,t=>t.ally=1,t=>t.rel>=80&&!t.ally&&!t.war],
+['Ndihmë financiare','Marrëdhëniet +20',1,t=>t.rel+=20],
+['Sanksione','Marrëdhëniet -30, tregtia ndërpritet',.1,t=>{t.rel-=30;t.trade=0;t.ally=0}],
+['Shpall luftë','Rrezik i madh për të dy palët',2,t=>{t.war=1;t.rel=0;t.trade=0;t.ally=0;S.stab-=15;S.happy-=15},t=>!t.war&&!t.ally],
+['Ofro paqe','Mund të refuzohet',.2,t=>{if(Math.random()<.6){t.war=0;t.rel=25;note+=' Paqja u pranua.'}else note+=' Paqja u refuzua.'},t=>t.war]];
+let target=0;
+function act(a,t){
+ const cost=me().gdp*a[2]/100;
+ if(S.over||S.ap<1||cost>S.cash)return;
+ S.ap--;S.cash-=cost;note=a[0]+' u krye.';a[3](t);
+ S.all.forEach(c=>c.rel=clamp(c.rel));S.stab=clamp(S.stab);S.happy=clamp(S.happy);save();draw();
+}
+function next(){
+ const p=me(),log=[];S.m++;S.ap=3;
+ const trade=S.all.filter(c=>c.trade).length;
+ const g=.001+S.infra/40000+S.tech/40000+trade*.0006-(S.tax-25)/8000;
+ p.gdp*=1+g;p.pop*=1.0004;
+ const income=p.gdp*S.tax/100/12, spend=p.gdp*(S.tax-3)/100/12+p.army*.004;
+ S.cash+=income-spend+p.gdp*.001;
+ S.happy=clamp(S.happy+(25-S.tax)/5-.5);
+ S.stab=clamp(S.stab+(S.happy-55)/15);
+ S.all.forEach((c,i)=>{if(i===S.i)return;c.gdp*=1+Math.random()*.004;c.army*=1+(Math.random()-.48)*.01;
+  if(c.war){const us=power(p)+S.all.filter(x=>x.ally).reduce((s,x)=>s+power(x)*.3,0),win=Math.random()<us/(us+power(c));
+   p.army*=win?.97:.92;c.army*=win?.92:.97;p.gdp*=win?.998:.985;S.stab=clamp(S.stab+(win?1:-5));S.happy=clamp(S.happy-2);
+   c.war+=win?1:-1;log.push((win?'Fitore':'Humbje')+' kundër: '+c.name);
+   if(c.war>=6){c.war=0;c.rel=20;p.gdp+=c.gdp*.03;S.cash+=c.gdp*.02;log.push(c.name+' u dorëzua dhe pagoi dëmshpërblim.')}
+   else if(c.war<=-5){S.over='Humbe luftën me '+c.name+'.'}}
+  else c.rel=clamp(c.rel+(c.ally?.5:(50-c.rel)*.03))});
+ if(Math.random()<.3){const E=[['Vërshime dëmtojnë vendin',()=>S.cash-=p.gdp*.008],['Turizëm rekord',()=>S.cash+=p.gdp*.008],['Protesta në kryeqytet',()=>S.stab-=8],['Zbulim shkencor',()=>S.tech=clamp(S.tech+5)],['Krizë energjetike',()=>p.gdp*=.985],['Sukses sportiv',()=>S.happy+=6]];
+  const e=E[Math.random()*E.length|0];e[1]();log.push(e[0])}
+ S.stab=clamp(S.stab);S.happy=clamp(S.happy);
+ if(S.cash<-p.gdp*.15)S.over='Shteti falimentoi.';
+ if(S.stab<=0)S.over='Qeveria u rrëzua nga trazirat.';
+ note=log.join('\n')||'Muaj i qetë.';save();draw();
+}
+const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+function btn(a,k,ok=true){const cost=me().gdp*a[2]/100;
+ return `<button data-k="${k}" ${!ok||S.ap<1||cost>S.cash||S.over?'disabled':''}>${a[0]}<small>${a[1]}. ${cost>0?'Kosto '+n(cost):'Fiton '+n(-cost)} mld $</small></button>`}
+function draw(){
+ const app=$('app'),nav=$('nav');
+ if(!S){nav.hidden=true;app.innerHTML='<h2>Zgjidh shtetin</h2>'+C.map((c,i)=>`<button data-s="${i}">${c[0]}<small>${n(c[1])} mln banorë, PBB ${n(c[2])} mld $, ${n(c[3])} mijë ushtarë</small></button>`).join('');return}
+ const p=me(),y=2027+(S.m/12|0);
+ $('title').textContent=p.name;$('sub').textContent=`Muaji ${S.m%12+1}/${y}. Arka ${n(S.cash)} mld $. Veprime: ${S.ap}`;
+ let h=S.over?`<div id="msg">Loja mbaroi. ${S.over}</div>`:`<div id="msg">${note}</div>`;
+ if(tab===0){const rank=[...S.all].sort((a,b)=>power(b)-power(a));
+  h+='<h2>Gjendja</h2>'+row('PBB',n(p.gdp)+' mld $')+row('Popullsia',n(p.pop)+' mln')+row('Ushtria',n(p.army)+' mijë')+row('Cilësia ushtarake',Math.round(p.q))+row('Stabiliteti',Math.round(S.stab)+'%')+row('Lumturia',Math.round(S.happy)+'%')+row('Arsimi',Math.round(S.edu))+row('Teknologjia',Math.round(S.tech))+row('Infrastruktura',S.infra)
+  +'<h2>Renditja e fuqisë</h2>'+rank.map((c,i)=>row(`${i+1}. ${c===p?'<b>'+c.name+'</b>':c.name}`,power(c))).join('')
+  +'<h2>Loja</h2><button data-r="1">Fillo lojë të re</button>'}
+ else if(tab<4){if(tab===1)h+=`<h2>Tatimi: ${S.tax}%</h2><input id="tax" type="range" min="10" max="45" value="${S.tax}" style="width:100%">`;
+  h+='<h2>Veprimet</h2>'+A[tab-1].map((a,j)=>btn(a,j)).join('')}
+ else{if(target===S.i)target=S.i?0:1;const t=S.all[target];
+  h+='<h2>Diplomacia</h2><select id="sel">'+S.all.map((c,i)=>i===S.i?'':`<option value="${i}" ${i===target?'selected':''}>${c.name}</option>`).join('')+'</select>'
+  +row('Marrëdhëniet',Math.round(t.rel)+'/100')+row('Statusi',t.war?'Në luftë':t.ally?'Aleat':t.trade?'Partner tregtar':'Neutral')+row('Fuqia e tyre / jona',power(t)+' / '+power(p))+'<br>'
+  +D.map((a,j)=>btn(a,j,!a[4]||a[4](t))).join('')}
+ app.innerHTML=h;nav.hidden=false;
+ nav.innerHTML='<button class="main" data-n="1">Kalo muajin</button><div>'+['Gjendja','Ekonomia','Ushtria','Shoqëria','Diplomacia'].map((x,i)=>`<button data-t="${i}" class="${i===tab?'on':''}">${x}</button>`).join('')+'</div>';
+ nav.querySelector('.main').disabled=!!S.over;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.s)start(+d.s);
+ else if(d.t){tab=+d.t;draw();scrollTo(0,0)}
+ else if(d.n)next();
+ else if(d.k)tab<4?act(A[tab-1][d.k]):act(D[d.k],S.all[target]);
+ else if(d.r){if(b.dataset.sure){try{localStorage.removeItem(KEY)}catch(x){}location.reload()}else{b.dataset.sure=1;b.textContent='Prek përsëri për ta fshirë lojën'}}
+});
+document.addEventListener('change',e=>{if(e.target.id==='tax'){S.tax=+e.target.value;save();draw()}if(e.target.id==='sel'){target=+e.target.value;draw()}});
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
