@@ -1,22 +1,22 @@
 {
-  "name": "CASH COUNT PRO – Menaxhimi i Ndërrimit",
-  "short_name": "CASH COUNT PRO",
+  "id": "./",
+  "name": "WORLD DOMINION — Simulator Strategjik Global",
+  "short_name": "WORLD DOMINION",
+  "description": "Simulator strategjik global me histori alternative.",
   "lang": "sq",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1730",
-  "theme_color": "#0b1730",
+  "orientation": "any",
+  "background_color": "#080e19",
+  "theme_color": "#0b1220",
+  "categories": ["games", "strategy", "entertainment"],
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
-  ],
-  "description": "Aplikacion personal për numërimin e euros, evidencën e kuletës, kuponët e papaguar dhe dorëzimin e ndërrimit."
+  ]
 }
